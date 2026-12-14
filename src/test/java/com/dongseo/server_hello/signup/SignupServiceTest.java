@@ -100,6 +100,20 @@ class SignupServiceTest {
     }
 
     @Test
+    void enteringTheSameEventTwiceIs409AndNothingSaved() {      // one entry per event, whichever team
+        Event winterCup = event(1, 8, "navi", "vitality");
+        when(appUserRepository.findByUsername("loop")).thenReturn(Optional.of(loop));
+        when(eventRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(winterCup));
+        when(signupRepository.existsByPlayingInIdAndOwnerUsername(1L, "loop")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.create(1L, "loop", "vitality"))
+                .isInstanceOf(ConflictException.class)
+                .hasMessage("you already have an entry in event 1");
+        verify(signupRepository, never()).save(any());
+        assertThat(winterCup.getSpotsLeft()).isEqualTo(8);
+    }
+
+    @Test
     void teamForAnEventWithoutTeamsIs400() {                    // rule B, other side: Aim Arena has no teams
         Event aimArena = event(3, 30, null, null);
         when(appUserRepository.findByUsername("loop")).thenReturn(Optional.of(loop));

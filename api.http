@@ -264,6 +264,13 @@ Content-Type: application/json
 
 { "association": "NAVI" }
 
+### C1: Winter Cup again, now for vitality: one entry per player per event (expect 409, "you already have an entry in event 1"; switching teams is C5)
+POST http://localhost:8080/api/event/1/entry
+Authorization: Bearer {{playerToken}}
+Content-Type: application/json
+
+{ "association": "vitality" }
+
 ### C1: a team that is not in Winter Cup. R7 #2, rule B (expect 400, "entry must match either team listed in the event")
 POST http://localhost:8080/api/event/1/entry
 Authorization: Bearer {{playerToken}}

@@ -87,6 +87,7 @@ function logOut() {
   sessionStorage.removeItem("token");
   sessionStorage.removeItem("username");
   fillRows($("mine"), []);
+  $("leave-select").replaceChildren();
   showWho();
 }
 
@@ -99,6 +100,7 @@ $("login-form").addEventListener("submit", handle(async () => {
   $("password").value = "";
   showWho();
   show(`Logged in as ${username}. The token is valid for ${login.expiresIn / 60} minutes.`, "ok");
+  await loadMine();                                                 // fills My entries and the Leave list
 }));
 
 $("logout").addEventListener("click", () => {
@@ -120,7 +122,7 @@ async function loadEvents() {
   $("event-select").replaceChildren(...events.map((e) => {
     const option = document.createElement("option");
     option.value = e.id;
-    option.textContent = `${e.name} (${e.spotsLeft} spots left)`;
+    option.textContent = `${e.name} (${e.spotsLeft} ${e.spotsLeft === 1 ? "spot" : "spots"} left)`;
     return option;
   }));
   if (events.some((e) => String(e.id) === picked)) $("event-select").value = picked;
@@ -149,6 +151,13 @@ $("enter-form").addEventListener("submit", handle(async () => {
 async function loadMine() {
   const mine = await api("GET", "/api/entry/mine");
   fillRows($("mine"), mine.map((s) => [s.id, s.eventName, s.association ?? "-", when(s.createdAt)]));
+  // the "leave" form offers the same entries
+  $("leave-select").replaceChildren(...mine.map((s) => {
+    const option = document.createElement("option");
+    option.value = s.id;
+    option.textContent = `${s.eventName}` + (s.association ? ` (${s.association})` : "") + `, entry ${s.id}`;
+    return option;
+  }));
   return mine;
 }
 
@@ -157,7 +166,19 @@ $("load-mine").addEventListener("click", handle(async () => {
   show(`${mine.length} ${mine.length === 1 ? "entry" : "entries"}.`, "ok");
 }));
 
+// ---------- 5. leave an event (C6), an extra beyond R10 ----------
+
+$("leave-form").addEventListener("submit", handle(async () => {
+  const option = $("leave-select").selectedOptions[0];
+  if (!option) throw new Error("no entry to leave: log in first, or enter an event");
+  await api("DELETE", `/api/entry/${option.value}`);                // 204, no body
+  show(`Left ${option.textContent}.`, "ok");
+  await loadEvents();                                               // the spot is back
+  await loadMine();
+}));
+
 // ---------- on open ----------
 
 showWho();
 loadEvents().catch((e) => show(e.message, "error"));
+if (sessionStorage.getItem("token")) loadMine().catch((e) => show(e.message, "error"));

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- The R10 client: one page, plain HTML and fetch. The five things: log in (1), events (2), enter (3),
-     my entries (4), and the server's own message when it refuses (5). All the logic is in app.js -->
+     my entries (4), and the server's own message when it refuses (5). Section 5 on the page, leaving an event (C6),
+     is an extra beyond R10. All the logic is in app.js -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -61,6 +62,14 @@
       <thead><tr><th>#</th><th>Event</th><th>Team</th><th>Entered at</th></tr></thead>
       <tbody id="mine"></tbody>
     </table>
+  </section>
+
+  <section>
+    <h2>5. Leave an event</h2>
+    <form id="leave-form">
+      <select id="leave-select"></select>
+      <button>Leave</button>
+    </form>
   </section>
 
   <script src="app.js"></script>

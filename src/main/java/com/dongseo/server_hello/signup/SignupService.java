@@ -37,6 +37,11 @@ public class SignupService {
                 .orElseThrow(() -> new NotFoundException("event " + eventId + " not found"));
 
         String team = requireMatchingTeam(event, association);      // rule B: 400
+        // one entry per player per event: switching teams is C5 on the entry you have, not a second entry.
+        // Checked after the lock, so two clicks at once cannot both get in (the second sees the first's row)
+        if (signupRepository.existsByPlayingInIdAndOwnerUsername(eventId, username)) {
+            throw new ConflictException("you already have an entry in event " + eventId);
+        }
         if (event.getSpotsLeft() <= 0) {                               // rule A: 409
             throw new ConflictException("no more spots left in the tournament");
         }

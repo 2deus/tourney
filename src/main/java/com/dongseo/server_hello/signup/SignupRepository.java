@@ -15,6 +15,9 @@ public interface SignupRepository extends JpaRepository<Signup, Long> {
     // P5: an event that still has sign-ups cannot be deleted (409)
     boolean existsByPlayingInId(Long eventId);
 
+    // C1: one entry per player per event (a second one is 409, whichever team it names)
+    boolean existsByPlayingInIdAndOwnerUsername(Long eventId, String username);
+
     // every query fetches both the event and the owner: SignupResponse shows the event's name and the owner's username
 
     // C2: who entered this event, in the order they joined

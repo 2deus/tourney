@@ -55,6 +55,21 @@ class SignupApiTest extends ApiTestBase {
     }
 
     @Test
+    void enteringSameEventTwiceIs409() throws Exception {       // one entry per event: loop is in Winter Cup for navi
+        mvc.perform(post("/api/event/1/entry")
+                        .header("Authorization", bearer("loop"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "association": "vitality" }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("you already have an entry in event 1"));
+
+        mvc.perform(get("/api/event/1"))
+                .andExpect(jsonPath("$.spotsLeft").value(8));           // no spot taken
+    }
+
+    @Test
     void noTeamForTeamEventIs400() throws Exception {           // rule B: a team event needs a team
         mvc.perform(post("/api/event/1/entry")
                         .header("Authorization", bearer("127")))

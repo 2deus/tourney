@@ -353,6 +353,8 @@ All 13 endpoints work. A missing token gives 401 and a `USER` token on an admin 
 - **C1** answers 201 with the entry and `Location: /api/entry/{id}`, and takes one spot. The owner is always the logged-in
   account, never something in the body. The body `{ "association": "navi" }` is optional for an event without teams.
   Team names match regardless of case (`NAVI` is stored as `navi`). Rule B is checked before rule A.
+  A player has at most one entry per event: a second C1 for the same event is 409 `you already have an entry in event {id}`,
+  whichever team it names. To switch teams, change the existing entry with C5.
 - **C2** lists an event's entries, oldest first (404 if the event does not exist). **C3** lists the caller's own entries (`[]` if none).
 - **C4** answers 404 for a missing entry first, then 403 `entry {id} belongs to another user` unless the caller owns it or is `ADMIN`.
   Each entry comes back with its event's name and its owner's username, loaded in the same query.
@@ -375,14 +377,15 @@ Every endpoint called with no token, as `loop` (`USER`) and as `admin`, on the s
 | P3 | GET /api/event/1           | 200      | 200    | 200     |
 | P4 | PUT /api/event/3           | 401      | 403    | 200     |
 | P5 | DELETE /api/event/{new}    | 401      | 403    | 204     |
-| C1 | POST /api/event/3/entry    | 401      | 201    | 201     |
+| C1 | POST /api/event/{new}/entry | 401     | 201    | 201     |
 | C2 | GET /api/event/1/entry     | 200      | 200    | 200     |
 | C3 | GET /api/entry/mine        | 401      | 200    | 200     |
 | C4 | GET /api/entry/1 (loop's)  | 401      | 200    | 200     |
 | C5 | PUT /api/entry/1 (loop's)  | 401      | 200    | 403     |
 | C6 | DELETE /api/entry/{own}    | 401      | 204    | 204     |
 
-`back` on loop's entry gets 403 for C4, C5 and C6 (rule C).
+`back` on loop's entry gets 403 for C4, C5 and C6 (rule C). C1 uses an event made for the check: `loop` already has an entry
+in every sample event, so C1 on those answers 409 (one entry per event).
 
 ### Swagger
 
@@ -391,7 +394,7 @@ log in with A2, copy `accessToken`, press **Authorize** and paste it (without `B
 
 ### api.http
 
-[`api.http`](api.http) calls every endpoint in order (A1, A2, P1–P5, C1–C6): 60 requests, every success and every failure
+[`api.http`](api.http) calls every endpoint in order (A1, A2, P1–P5, C1–C6): 61 requests, every success and every failure
 listed above, each titled with the status and message it should get. Run `reset.sql` first, then the three logins at the top
 (they keep `adminToken`, `loopToken` and `backToken`), then the rest top to bottom. It uses the IntelliJ HTTP Client format.
 
@@ -406,6 +409,7 @@ listed above, each titled with the status and message it should get. Run `reset.
 | D    | Only `ADMIN` creates, changes or deletes events (P1, P4, P5)                           | 403 `admin role required`                                 | `SecurityConfig.filterChain` (`hasRole("ADMIN")`)                  |
 | P5   | An event that still has entries cannot be deleted                                     | 409 `event {id} still has entries`                        | `EventService.delete`                                              |
 | P4   | While an event has entries, its teams cannot change                                    | 409 `event {id} has entries, so its teams cannot change`  | `EventService.update`                                              |
+| C1   | One entry per player per event (whichever team; switching teams is C5)                 | 409 `you already have an entry in event {id}`             | `SignupService.create`, backed by `UNIQUE (event_id, owner_id)` in `reset.sql` |
 
 `SecurityConfig` can only see the method, the URL and the role. Ownership (rule C) needs the sign-up row, so the service loads it first (404 if missing), then compares the owner (403 if it belongs to someone else).
 
@@ -501,6 +505,9 @@ as `Unexpected server error` (the details go to the server log, not to the clien
 4. **My entries** (C3).
 5. **Refusals**: every failed call shows the status and the server's `ApiError` message (and each `fieldErrors` line) in the box at the top,
    for example `409 Conflict: no more spots left in the tournament` when entering Duel Night.
+
+Beyond R10, section **5. Leave an event** (C6) lists the logged-in player's entries; Leave removes the chosen one and gives its
+spot back. My entries and that list load by themselves after login.
 
 **Opening it:** start the server (see [Run](#run)) and go to `http://localhost:8080/`. At build time Gradle copies `client/` into
 the jar's `static/` folder (`processResources` in `build.gradle`), so the server itself serves the page, from `bootRun` and from

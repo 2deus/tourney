@@ -43,7 +43,9 @@ CREATE TABLE signup (
     created_at   DATETIME     NOT NULL,
     association  VARCHAR(50)  NULL,
     CONSTRAINT fk_signup_event FOREIGN KEY (event_id) REFERENCES event (id),
-    CONSTRAINT fk_signup_owner FOREIGN KEY (owner_id) REFERENCES app_user (id)
+    CONSTRAINT fk_signup_owner FOREIGN KEY (owner_id) REFERENCES app_user (id),
+    -- one entry per player per event; SignupService.create checks it first, with a clear message
+    CONSTRAINT uq_signup_event_owner UNIQUE (event_id, owner_id)
 );
 
 -- ---------- sample data ----------
