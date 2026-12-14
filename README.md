@@ -40,7 +40,7 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 ## Endpoint table
 
 ---
-A1, A2 and P1–P3 work. P4, P5 and C1–C6 are still being built: until their code exists they answer 404,
+A1, A2 and P1–P5 work. C1–C6 are still being built: until their code exists they answer 404,
 but security already applies, so a missing token gives 401 and a `USER` token on an admin endpoint gives 403.
 
 | #  | Method | Path                     | Login           | Purpose                                      |
@@ -64,6 +64,9 @@ but security already applies, so a missing token gives 401 and a `USER` token on
 - **P2** returns every event, soonest first. `?game=cs1.6` keeps one game and ignores case. No match is `200 []`;
   a blank filter or one over 50 characters is 400 `game filter must be 1 to 50 characters`.
 - **P3** for an id that does not exist is 404 `event {id} not found`.
+- **P4** replaces every field (same validation as P1) and answers 200. While an event has entries its teams cannot change,
+  since each entry picked one of them: 409 `event {id} has entries, so its teams cannot change`.
+- **P5** answers 204, or 409 `event {id} still has entries` while anyone is entered.
 
 The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
 so it is not mixed up with `Event`.
@@ -167,7 +170,7 @@ source /path/to/root/of/project/reset.sql;
 ---
 | Class                         | Kind                         | What it checks                                                                                   |
 |-------------------------------|------------------------------|--------------------------------------------------------------------------------------------------|
-| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for sign-up, login, 401, 403 and P1–P3         |
+| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for sign-up, login, 401, 403 and P1–P5         |
 | `ServerHelloApplicationTests` | Native test                  | The application context starts                                                                   |
 
 ### Before running

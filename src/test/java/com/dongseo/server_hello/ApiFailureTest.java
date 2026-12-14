@@ -1,6 +1,7 @@
 package com.dongseo.server_hello;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.nio.charset.StandardCharsets;
@@ -164,8 +165,8 @@ class ApiFailureTest {
                                   "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T18:00:00" }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/api/event/4"))      // reset.sql has events 1-3
-                .andExpect(jsonPath("$.id").value(4))
+                // the exact id depends on which tests ran before: auto-increment numbers are not rolled back
+                .andExpect(header().string("Location", matchesPattern("/api/event/\\d+")))
                 .andExpect(jsonPath("$.teamB").value("faze"));
     }
 
@@ -221,6 +222,110 @@ class ApiFailureTest {
     @Test
     void missingEventIs404() throws Exception {                 // P3
         mvc.perform(get("/api/event/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("event 99 not found"));
+    }
+
+    // ---------- P4, P5: change and delete events ----------
+
+    // a valid P4 body for event 3 (Aim Arena, no teams): renamed, with more spots
+    private static final String AIM_ARENA_RENAMED = """
+            { "name": "Aim Arena XL", "game": "CS1.6", "spotsLeft": 40,
+              "startTime": "2027-01-09T12:00:00", "endTime": "2027-01-09T18:00:00" }
+            """;
+
+    @Test
+    void adminReplacingEventIs200() throws Exception {          // P4: every field replaced
+        mvc.perform(put("/api/event/3")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(AIM_ARENA_RENAMED))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Aim Arena XL"))
+                .andExpect(jsonPath("$.spotsLeft").value(40));
+
+        mvc.perform(get("/api/event/3"))                        // and P3 sees the change
+                .andExpect(jsonPath("$.endTime").value("2027-01-09T18:00:00"));
+    }
+
+    @Test
+    void userReplacingEventIs403() throws Exception {           // rule D on P4
+        mvc.perform(put("/api/event/3")
+                        .header("Authorization", bearer("loop"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(AIM_ARENA_RENAMED))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("admin role required"));
+    }
+
+    @Test
+    void replacingMissingEventIs404() throws Exception {        // P4
+        mvc.perform(put("/api/event/99")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(AIM_ARENA_RENAMED))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("event 99 not found"));
+    }
+
+    @Test
+    void replacingWithBadBodyIs400() throws Exception {         // P4 uses the same validation as P1
+        mvc.perform(put("/api/event/3")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "Aim Arena", "game": "CS1.6", "spotsLeft": -5,
+                                  "startTime": "2027-01-09T12:00:00", "endTime": "2027-01-09T16:00:00" }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("spotsLeft"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("spotsLeft must be 0 or more"));
+    }
+
+    @Test
+    void changingTeamsOfEventWithEntriesIs409() throws Exception {  // P4: loop and back already picked navi/vitality
+        mvc.perform(put("/api/event/1")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "Winter Cup", "game": "CS1.6", "spotsLeft": 8,
+                                  "teamA": "faze", "teamB": "g2",
+                                  "startTime": "2026-12-20T10:00:00", "endTime": "2026-12-20T18:00:00" }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("event 1 has entries, so its teams cannot change"));
+    }
+
+    @Test
+    void deleteEventWithEntriesIs409() throws Exception {       // R7 #6: P5 while the event has children
+        mvc.perform(delete("/api/event/1")
+                        .header("Authorization", bearer("admin")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("event 1 still has entries"));
+    }
+
+    @Test
+    void deleteEmptyEventIs204() throws Exception {             // P5: create one with P1, delete it, P3 then 404s
+        String admin = bearer("admin");
+        String location = mvc.perform(post("/api/event")
+                        .header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(AIM_ARENA_RENAMED))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");   // e.g. /api/event/4
+
+        mvc.perform(delete(location)
+                        .header("Authorization", admin))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get(location))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteMissingEventIs404() throws Exception {           // P5
+        mvc.perform(delete("/api/event/99")
+                        .header("Authorization", bearer("admin")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("event 99 not found"));
     }
