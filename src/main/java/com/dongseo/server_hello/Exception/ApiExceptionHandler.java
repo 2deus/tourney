@@ -1,6 +1,7 @@
 package com.dongseo.server_hello.Exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import org.springframework.security.authentication.BadCredentialsException;
@@ -62,9 +64,31 @@ public class ApiExceptionHandler {
         return respond(HttpStatus.CONFLICT, e.getMessage(), req, List.of());
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiError> illegalArgument(IllegalArgumentException e, HttpServletRequest req) {
+    // only our own input rules land here. IllegalArgumentException is no longer mapped to 400:
+    // one thrown by a library is a bug and should show up as 500, not hide as a client mistake
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> badRequest(BadRequestException e, HttpServletRequest req) {
         return respond(HttpStatus.BAD_REQUEST, e.getMessage(), req, List.of());
+    }
+
+    // constraints on @RequestParam / @PathVariable (e.g. @Min on a filter), not on a request body
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiError> invalidParams(HandlerMethodValidationException e, HttpServletRequest req) {
+        List<ApiError.FieldMessage> params = e.getParameterValidationResults().stream()
+                .flatMap(r -> r.getResolvableErrors().stream()
+                        .map(err -> new ApiError.FieldMessage(
+                                r.getMethodParameter().getParameterName(), err.getDefaultMessage())))
+                .toList();
+        return respond(HttpStatus.BAD_REQUEST, "request has invalid parameters", req, params);
+    }
+
+    // a database constraint (unique, foreign key, check) refused the write.
+    // services check their rules first; this is the backstop so a race never answers 500
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> dataConflict(DataIntegrityViolationException e, HttpServletRequest req) {
+        log.warn("Constraint violation at {} {}: {}", req.getMethod(), req.getRequestURI(),
+                e.getMostSpecificCause().getMessage());
+        return respond(HttpStatus.CONFLICT, "request conflicts with existing data", req, List.of());
     }
 
     @ExceptionHandler(AuthenticationException.class)

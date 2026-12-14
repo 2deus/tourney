@@ -40,7 +40,7 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 | GET    | /api/rooms/{id}            | HTTP/1.1 200 OK                   | Get room at id                                                         |
 | GET    | /api/rooms/1337            | HTTP/1.1 404 NOT FOUND            | Get room at id 1337 (non-existent)                                     |
 | GET    | /api/rooms?minCapacity=10  | HTTP/1.1 200 OK                   | List all rooms with minimum capacity of 10                             |
-| GET    | /api/rooms?minCapacity=999 | HTTP/1.1 404 NOT FOUND            | List all rooms with minimum capacity of 999 (non-existent)             |
+| GET    | /api/rooms?minCapacity=999 | HTTP/1.1 200 OK                   | List all rooms with minimum capacity of 999 (none match: `[]`)         |
 | GET    | /api/rooms?keyword=s       | HTTP/1.1 200 OK                   | Get all rooms matching keyword in name                                 |
 | GET    | /api/rooms/count           | HTTP/1.1 200 OK                   | Print the number of rooms with capacity over 10                        |
 | POST   | /api/rooms                 | HTTP/1.1 201 CREATED / ...headers | Create a room and append to end of list                                |
@@ -59,9 +59,7 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 |--------|--------------------------------------|-----------------------------------|----------------------------------------------------------------------|
 | GET    | /api/rooms/1/reservations            | HTTP/1.1 200 OK                   | List all appointments of room 1, ordered by start time               |
 | GET    | /api/rooms/1337/reservations         | HTTP/1.1 404 NOT FOUND            | List appointments of room 1337 (non-existent)                        |
-| GET    | /api/reservations?appointedBy=Mina   | HTTP/1.1 200 OK                   | List all appointments made by Mina, with room names                  |
-| GET    | /api/reservations?appointedBy=Nobody | HTTP/1.1 404 NOT FOUND            | List appointments of someone who has none                            |
-| GET    | /api/reservations                    | HTTP/1.1 400 BAD REQUEST          | Search without the `appointedBy` query parameter                     |
+| GET    | /api/reservations/mine               | HTTP/1.1 200 OK                   | List the logged-in user's appointments (`[]` if none)                |
 | GET    | /api/reservations/1                  | HTTP/1.1 200 OK                   | Get appointment at id 1                                              |
 | GET    | /api/reservations/1337               | HTTP/1.1 404 NOT FOUND            | Get appointment at id 1337 (non-existent)                            |
 | POST   | /api/rooms/1/reservations            | HTTP/1.1 201 CREATED / ...headers | Book room 1; `Location` points to `/api/reservations/{id}`           |

@@ -141,4 +141,39 @@ class ApiFailureTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("reservation 99 not found"));
     }
+
+    // ---------- bugfixes: empty lists, bad filter, fetch joins ----------
+
+    @Test
+    void searchWithNoMatchIs200AndEmpty() throws Exception {    // P2: nothing found is not 404
+        mvc.perform(get("/api/rooms?minCapacity=999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void negativeFilterIs400() throws Exception {               // P2: bad filter
+        mvc.perform(get("/api/rooms?minCapacity=-1"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("request has invalid parameters"))
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("minCapacity"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("minCapacity must be 0 or more"));
+    }
+
+    @Test
+    void mineWithNoneIs200AndEmpty() throws Exception {         // C3: admin owns no reservations
+        mvc.perform(get("/api/reservations/mine")
+                        .header("Authorization", basic("admin")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void roomReservationsCarryRoomAndOwner() throws Exception { // C2: room name and owner come from the JOIN FETCH
+        mvc.perform(get("/api/rooms/1/reservations"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].demoName").value("Seminar A"))
+                .andExpect(jsonPath("$[0].owner").value("mina"));
+    }
 }

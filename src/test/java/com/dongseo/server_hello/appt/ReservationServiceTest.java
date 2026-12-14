@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import com.dongseo.server_hello.AppUser.AppUser;
 import com.dongseo.server_hello.AppUser.AppUserRepository;
+import com.dongseo.server_hello.Exception.BadRequestException;
 import com.dongseo.server_hello.Exception.ConflictException;
 import com.dongseo.server_hello.Exception.ForbiddenException;
 import com.dongseo.server_hello.Exception.NotFoundException;
@@ -45,7 +46,7 @@ class ReservationServiceTest {
 
     @Test
     void createRefusesEndBeforeStart() {                        // 400
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(BadRequestException.class,
                 () -> service.create(1L, "mina", eleven, ten));
         verify(reservationRepository, never()).save(any());      // save nothing
     }

@@ -2,7 +2,7 @@ package com.dongseo.server_hello.demo;
 
 import com.dongseo.server_hello.Exception.ConflictException;
 import com.dongseo.server_hello.Exception.NotFoundException;
-import org.springframework.dao.DataIntegrityViolationException;
+import com.dongseo.server_hello.appt.AppointmentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,13 +11,16 @@ import java.util.List;
 @Service
 public class DemoService {
     private final DemoRepository demoRepository;
-    public DemoService(DemoRepository demoRepository) { this.demoRepository = demoRepository; }
+    private final AppointmentRepository appointmentRepository;
 
+    public DemoService(DemoRepository demoRepository, AppointmentRepository appointmentRepository) {
+        this.demoRepository = demoRepository;
+        this.appointmentRepository = appointmentRepository;
+    }
+
+    // an empty result is still a successful search: 200 with [], never 404
     public List<Demo> search(Integer minCapacity, String keyword) {
-        List<Demo> result = demoRepository.findByCapacityGreaterThanEqualAndNameContainingIgnoreCase(minCapacity, keyword);
-
-        if (result.isEmpty()) {throw new NotFoundException("No rooms found matching query");}
-        return result;
+        return demoRepository.findByCapacityGreaterThanEqualAndNameContainingIgnoreCase(minCapacity, keyword);
     }
 
     public long count(int capacity) { return demoRepository.countByCapacityGreaterThanEqual(capacity); }
@@ -52,12 +55,12 @@ public class DemoService {
         // findByIdForUpdate makes sure a DELETE and a booking of one room can't mix
         Demo demo = demoRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("room " + id + " not found"));
-        try {
-            demoRepository.delete(demo);
-            demoRepository.flush(); // run DELETE now so I can go to sleep
-        }
-        catch (DataIntegrityViolationException e) {
+
+        // P5: ask first instead of waiting for the foreign key to refuse.
+        // the FK stays as a backstop; ApiExceptionHandler turns it into 409 too
+        if (appointmentRepository.existsByDemoId(id))
             throw new ConflictException("room " + id + " has reservations");
-        }
+
+        demoRepository.delete(demo);
     }
 }

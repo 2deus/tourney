@@ -29,13 +29,6 @@ public class AppointmentController {
                 .toList();
     }
 
-    @GetMapping("/reservations")
-    public List<AppointmentResponse> search(@RequestParam String owner) {
-        return appointmentService.findByOwnerId(owner).stream()
-                .map(AppointmentResponse::from)
-                .toList();
-    }
-
     @GetMapping("/reservations/mine")
     public List<AppointmentResponse> mine(Authentication auth) {
         return appointmentService.findByOwnerId(auth.getName()).stream()

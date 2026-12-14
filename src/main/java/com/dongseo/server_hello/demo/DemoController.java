@@ -1,6 +1,7 @@
 package com.dongseo.server_hello.demo;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,7 +31,8 @@ public class DemoController {
     }
 
     @GetMapping("/rooms")
-    public List<DemoResponse> all(@RequestParam(defaultValue = "0") int minCapacity, @RequestParam(defaultValue = "") String keyword) {
+    public List<DemoResponse> all(@RequestParam(defaultValue = "0") @Min(value = 0, message = "minCapacity must be 0 or more") int minCapacity,
+                                  @RequestParam(defaultValue = "") String keyword) {
         return demoService.search(minCapacity, keyword).stream()
                 .map(DemoResponse::from)
                 .toList();

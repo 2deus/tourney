@@ -2,6 +2,7 @@ package com.dongseo.server_hello.appt;
 
 import com.dongseo.server_hello.AppUser.AppUser;
 import com.dongseo.server_hello.AppUser.AppUserRepository;
+import com.dongseo.server_hello.Exception.BadRequestException;
 import com.dongseo.server_hello.Exception.ForbiddenException;
 import com.dongseo.server_hello.demo.Demo;
 import com.dongseo.server_hello.Exception.ConflictException;
@@ -33,18 +34,15 @@ public class AppointmentService {
     public List<Appointment> findByRoom(Long demoId) {
         if (!demoRepository.existsById(demoId))
             throw new NotFoundException("room " + demoId + " not found");
-        return appointmentRepository.findByDemoIdOrderByStartTime(demoId);
+        return appointmentRepository.findByDemoIdWithOwner(demoId);
     }
 
     public List<Appointment> findByOwnerId(String username) {
         AppUser owner = appUserRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("user " + username + " not found"));
 
-        List<Appointment> result = appointmentRepository.findByOwnerIdWithDemo(owner.getId());
-
-        if (result.isEmpty())
-            throw new NotFoundException("No reservations found for " + username);
-        return result;
+        // having no reservations is not an error: 200 with []
+        return appointmentRepository.findByOwnerIdWithDemo(owner.getId());
     }
 
     // 404 first (does it exist?), then 403 (is it yours?)
@@ -59,7 +57,7 @@ public class AppointmentService {
     // 400: checked before anything is loaded
     private static void requireStartBeforeEnd(LocalDateTime start, LocalDateTime end) {
         if (!start.isBefore(end))
-            throw new IllegalArgumentException("startTime must be before endTime");
+            throw new BadRequestException("startTime must be before endTime");
     }
 
     @Transactional
