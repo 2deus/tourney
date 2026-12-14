@@ -150,4 +150,78 @@ class ApiFailureTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("admin role required"));
     }
+
+    // ---------- P1, P2, P3: events ----------
+
+    @Test
+    void adminCreatingEventIs201() throws Exception {           // P1: the same kind of request, as admin
+        mvc.perform(post("/api/event")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": "Spring Cup", "game": "CS1.6", "spotsLeft": 10,
+                                  "teamA": "navi", "teamB": "faze",
+                                  "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T18:00:00" }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/event/4"))      // reset.sql has events 1-3
+                .andExpect(jsonPath("$.id").value(4))
+                .andExpect(jsonPath("$.teamB").value("faze"));
+    }
+
+    @Test
+    void invalidEventIs400() throws Exception {                 // P1: validation, one entry per broken field
+        mvc.perform(post("/api/event")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "name": " ", "game": "CS1.6", "spotsLeft": 10, "teamA": "navi",
+                                  "startTime": "2027-03-01T18:00:00", "endTime": "2027-03-01T10:00:00" }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("request has invalid fields"))
+                .andExpect(jsonPath("$.fieldErrors.length()").value(3))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'name')].message").value("name is required"))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'teamsComplete')].message")
+                        .value("teamA and teamB must both be set or both be empty"))
+                .andExpect(jsonPath("$.fieldErrors[?(@.field == 'timeRangeValid')].message")
+                        .value("startTime must be before endTime"));
+    }
+
+    @Test
+    void listEventsIsPublicAndSorted() throws Exception {       // P2: no token needed, soonest first
+        mvc.perform(get("/api/event"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].name").value("Duel Night"))           // 18 Dec, before the 20 Dec cup
+                .andExpect(jsonPath("$[0].spotsLeft").value(0));
+    }
+
+    @Test
+    void gameFilterIgnoresCase() throws Exception {             // P2: ?game=cs1.6 finds "CS1.6"
+        mvc.perform(get("/api/event").param("game", "cs1.6"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void gameFilterWithNoMatchIs200AndEmpty() throws Exception {    // P2: nothing found is not an error
+        mvc.perform(get("/api/event").param("game", "chess"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void blankGameFilterIs400() throws Exception {              // P2: bad filter
+        mvc.perform(get("/api/event").param("game", "  "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("game filter must be 1 to 50 characters"));
+    }
+
+    @Test
+    void missingEventIs404() throws Exception {                 // P3
+        mvc.perform(get("/api/event/99"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("event 99 not found"));
+    }
 }

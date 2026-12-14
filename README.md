@@ -40,8 +40,8 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 ## Endpoint table
 
 ---
-The event and entry endpoints are being rebuilt from the room example. Until their controllers exist they answer 404,
-but security already applies: a missing token gives 401 and a `USER` token on an admin endpoint gives 403.
+A1, A2 and P1–P3 work. P4, P5 and C1–C6 are still being built: until their code exists they answer 404,
+but security already applies, so a missing token gives 401 and a `USER` token on an admin endpoint gives 403.
 
 | #  | Method | Path                     | Login           | Purpose                                      |
 |----|--------|--------------------------|-----------------|----------------------------------------------|
@@ -58,6 +58,12 @@ but security already applies: a missing token gives 401 and a `USER` token on an
 | C4 | GET    | /api/entry/{id}          | owner or admin  | Get one entry                                |
 | C5 | PUT    | /api/entry/{id}          | owner           | Change an entry's association (rule B)       |
 | C6 | DELETE | /api/entry/{id}          | owner or admin  | Leave an event (gives the spot back)         |
+
+- **P1** answers 201 with the new event and `Location: /api/event/{id}`. A broken body is a 400 `request has invalid fields`
+  with one `fieldErrors` entry per problem; teams must be both set or both empty, and different. A blank team counts as no team.
+- **P2** returns every event, soonest first. `?game=cs1.6` keeps one game and ignores case. No match is `200 []`;
+  a blank filter or one over 50 characters is 400 `game filter must be 1 to 50 characters`.
+- **P3** for an id that does not exist is 404 `event {id} not found`.
 
 The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
 so it is not mixed up with `Event`.
@@ -161,7 +167,7 @@ source /path/to/root/of/project/reset.sql;
 ---
 | Class                         | Kind                         | What it checks                                                                                   |
 |-------------------------------|------------------------------|--------------------------------------------------------------------------------------------------|
-| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for sign-up, login, 401 and 403                |
+| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for sign-up, login, 401, 403 and P1–P3         |
 | `ServerHelloApplicationTests` | Native test                  | The application context starts                                                                   |
 
 ### Before running
