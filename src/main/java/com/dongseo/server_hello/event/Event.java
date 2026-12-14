@@ -47,9 +47,9 @@ public class Event {
         this.endTime   = endTime;
     }
 
-    // the service checks rule A (spotsLeft > 0) before calling this; the table's CHECK (spots_left >= 0) is the backstop
+    // C1: the service locks the row and checks rule A (spotsLeft > 0) before calling this;
+    // the table's CHECK (spots_left >= 0) is the backstop. C6 gives a spot back with EventRepository.freeSpot
     public void takeSpot() { spotsLeft--; }
-    public void freeSpot() { spotsLeft++; }
 
     public boolean hasTeams() { return teamA != null; }
 

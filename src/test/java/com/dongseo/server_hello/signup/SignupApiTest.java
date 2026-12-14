@@ -181,4 +181,136 @@ class SignupApiTest extends ApiTestBase {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("login required"));
     }
+
+    // ---------- C5: change an entry's team (owner only, rule B again) ----------
+
+    @Test
+    void ownerChangesTeamIs200() throws Exception {             // C5: loop moves from navi to vitality
+        mvc.perform(put("/api/entry/1")
+                        .header("Authorization", bearer("loop"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "association": "Vitality" }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.association").value("vitality"))
+                .andExpect(jsonPath("$.eventId").value(1));
+    }
+
+    @Test
+    void changingToWrongTeamIs400() throws Exception {          // C5: rule B applies here too
+        mvc.perform(put("/api/entry/1")
+                        .header("Authorization", bearer("loop"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "association": "faze" }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("entry must match either team listed in the event"));
+    }
+
+    @Test
+    void anotherUserChangingEntryIs403() throws Exception {     // rule C on C5: back edits loop's entry
+        mvc.perform(put("/api/entry/1")
+                        .header("Authorization", bearer("back"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "association": "vitality" }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("entry 1 belongs to another user"));
+    }
+
+    @Test
+    void adminChangingEntryIs403() throws Exception {           // C5 is owner only: admin may read and remove, not play
+        mvc.perform(put("/api/entry/1")
+                        .header("Authorization", bearer("admin"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "association": "vitality" }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("entry 1 belongs to another user"));
+    }
+
+    @Test
+    void changingMissingEntryIs404() throws Exception {         // C5
+        mvc.perform(put("/api/entry/99")
+                        .header("Authorization", bearer("loop"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "association": "navi" }
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("entry 99 not found"));
+    }
+
+    @Test
+    void changingWithoutBodyIs400() throws Exception {          // C5 needs a body, unlike C1
+        mvc.perform(put("/api/entry/1")
+                        .header("Authorization", bearer("loop")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("request body is missing or is not valid JSON"));
+    }
+
+    // ---------- C6: leave an event (owner or admin), the spot comes back ----------
+
+    @Test
+    void ownerLeavingGivesSpotBack() throws Exception {         // C6: loop leaves Winter Cup (8 spots left)
+        String loop = bearer("loop");
+        mvc.perform(delete("/api/entry/1")
+                        .header("Authorization", loop))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(get("/api/event/1"))
+                .andExpect(jsonPath("$.spotsLeft").value(9));
+        mvc.perform(get("/api/entry/1")
+                        .header("Authorization", loop))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void adminRemovingEntryReopensFullEvent() throws Exception {    // C6 by admin, then rule A lets 127 in
+        mvc.perform(delete("/api/entry/5")                      // back's place in Duel Night (0 spots)
+                        .header("Authorization", bearer("admin")))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(post("/api/event/2/entry")
+                        .header("Authorization", bearer("127")))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/event/2"))
+                .andExpect(jsonPath("$.spotsLeft").value(0));            // full again
+    }
+
+    @Test
+    void anotherUserDeletingEntryIs403() throws Exception {     // rule C on C6: back removes loop's entry
+        mvc.perform(delete("/api/entry/1")
+                        .header("Authorization", bearer("back")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("entry 1 belongs to another user"));
+
+        mvc.perform(get("/api/event/1"))
+                .andExpect(jsonPath("$.spotsLeft").value(8));            // nothing given back
+    }
+
+    @Test
+    void deletingMissingEntryIs404() throws Exception {         // C6
+        mvc.perform(delete("/api/entry/99")
+                        .header("Authorization", bearer("admin")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("entry 99 not found"));
+    }
+
+    @Test
+    void emptiedEventCanBeDeleted() throws Exception {          // C6 twice, then P5 no longer answers 409
+        String admin = bearer("admin");
+        for (int id : new int[] { 2, 5 }) {                     // Duel Night's two entries
+            mvc.perform(delete("/api/entry/" + id)
+                            .header("Authorization", admin))
+                    .andExpect(status().isNoContent());
+        }
+        mvc.perform(delete("/api/event/2")
+                        .header("Authorization", admin))
+                .andExpect(status().isNoContent());
+    }
 }

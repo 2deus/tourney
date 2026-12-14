@@ -70,6 +70,31 @@ public class SignupService {
         return signup;
     }
 
+    // C5: owner only, admin included in "not the owner" (an admin may read or remove an entry, never play for
+    // someone). Only the team changes; the event stays the same, so no spot is taken and rule A does not apply
+    @Transactional
+    public Signup update(Long id, String username, String association) {
+        Signup signup = load(id);
+        if (!signup.isOwnedBy(username)) {
+            throw new ForbiddenException("entry " + id + " belongs to another user");     // rule C: 403
+        }
+        signup.changeAssociation(requireMatchingTeam(signup.getPlayingIn(), association));   // rule B: 400
+        return signup;                                                 // written on commit (dirty checking)
+    }
+
+    // C6: owner or admin; the spot goes back to the event.
+    // unlike C1 there is nothing to check before changing the count, so no lock is needed: both steps are
+    // single SQL statements the database runs atomically (spots_left = spots_left + 1 reads the current value
+    // itself, so it cannot overwrite a C1 that took a spot a moment ago)
+    @Transactional
+    public void delete(Long id, String username, boolean admin) {
+        Signup signup = find(id, username, admin);                     // 404, then rule C
+        if (signupRepository.deleteSignup(id) == 0) {                 // 0 rows: deleted by someone else just now
+            throw new NotFoundException("entry " + id + " not found");
+        }
+        eventRepository.freeSpot(signup.getPlayingIn().getId());
+    }
+
     private Signup load(Long id) {
         return signupRepository.findByIdWithEventAndOwner(id)
                 .orElseThrow(() -> new NotFoundException("entry " + id + " not found"));

@@ -1,12 +1,16 @@
 package com.dongseo.server_hello.signup;
 
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -56,6 +60,19 @@ public class SignupController {
     @GetMapping("/api/entry/{id}")
     public SignupResponse get(@PathVariable Long id, Authentication auth) {
         return SignupResponse.from(signupService.find(id, auth.getName(), isAdmin(auth)));
+    }
+
+    // C5 (owner only): change the team; 200 with the updated entry
+    @PutMapping("/api/entry/{id}")
+    public SignupResponse update(@PathVariable Long id, @Valid @RequestBody SignupRequest req, Authentication auth) {
+        return SignupResponse.from(signupService.update(id, auth.getName(), req.association()));
+    }
+
+    // C6 (owner or admin): leave the event; 204 with no body, and the event gets its spot back
+    @DeleteMapping("/api/entry/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id, Authentication auth) {
+        signupService.delete(id, auth.getName(), isAdmin(auth));
     }
 
     // the token's "role" claim became the authority ROLE_ADMIN or ROLE_USER (SecurityConfig's converter)
