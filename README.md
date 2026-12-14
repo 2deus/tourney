@@ -72,11 +72,16 @@ Gradle itself is not needed: the project's wrapper (`gradlew`, `gradlew.bat`) do
 
 Before running the project, you must set up the database.
 
-Logged in to MySQL as root, run `setup.sql` from the project root. It holds the three steps below
+Log in to MySQL as root: open *MySQL 8.4 Command Line Client* from the Start menu (Windows), or run `mysql -u root -p`
+(the `mysql` program is in `C:\Program Files\MySQL\MySQL Server 8.4\bin` on Windows, if it is not on your `PATH`).
+
+Then run `setup.sql`. It holds the three steps below
 (with `IF NOT EXISTS`, so running it twice is harmless):
 ```mysql
 source /path/to/root/of/project/setup.sql;
 ```
+Write the path with forward slashes, also on Windows (`source C:/Users/you/tourney/setup.sql;`): in the mysql shell a
+backslash starts a command, so `C:\Users\...` fails with `Unknown command '\U'`. Spaces in the path are fine.
 
 Or type them yourself, after having logged in as root:
 1. Create the database:
@@ -137,7 +142,7 @@ The other settings in `.env.example` (`DB_URL`, `DB_USER`, `CORS_ORIGINS`) are o
 
 ### 3. Tables and sample data: `reset.sql`
 
-Logged in to MySQL (as root or as `tourneyapp`), run `reset.sql`:
+Logged in to MySQL (as root, or as `tourneyapp` with `mysql -u tourneyapp -p`), run `reset.sql`, again with forward slashes:
 ```mysql
 use tourneydb;
 source /path/to/root/of/project/reset.sql;

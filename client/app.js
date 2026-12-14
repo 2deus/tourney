@@ -31,8 +31,13 @@ async function api(method, path, body) {
   if (res.ok) return data;
 
   // every refusal is an ApiError: { status, error, message, path, fieldErrors: [{ field, message }] }
-  // a stored token that the server refuses (expired) is no use: drop it. Not on login, where 401 means a wrong password
-  if (res.status === 401 && token && path !== "/api/auth/login") logOut();
+  // a stored token that the server refuses (expired, or signed with an older JWT_SECRET) is no use: drop it and send the
+  // request once more without it, so public calls (P2 when the page opens) still work. The retry has no token, so it
+  // cannot loop. Not on login, where 401 means a wrong password
+  if (res.status === 401 && token && path !== "/api/auth/login") {
+    logOut();
+    return api(method, path, body);
+  }
   const lines = [`${res.status} ${data?.error ?? ""}: ${data?.message ?? text}`];
   for (const f of data?.fieldErrors ?? []) lines.push(`- ${f.field}: ${f.message}`);
   throw new Error(lines.join("\n"));
