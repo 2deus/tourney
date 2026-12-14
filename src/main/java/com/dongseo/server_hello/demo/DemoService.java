@@ -23,13 +23,6 @@ public class DemoService {
         return demoRepository.findByCapacityGreaterThanEqualAndNameContainingIgnoreCase(minCapacity, keyword);
     }
 
-    public long count(int capacity) { return demoRepository.countByCapacityGreaterThanEqual(capacity); }
-
-    public String getNameFromId(Long id) {
-        return demoRepository.findById(id).map(Demo::getName)
-                .orElseThrow(() -> new NotFoundException("room " + id + " not found"));
-    }
-
     // Wrapper
     public Demo getDemoFromId(Long id) {
         return demoRepository.findById(id)

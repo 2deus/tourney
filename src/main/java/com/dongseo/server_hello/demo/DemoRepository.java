@@ -12,7 +12,6 @@ import java.util.Optional;
 public interface DemoRepository
     extends JpaRepository<Demo, Long> {
         List<Demo> findByCapacityGreaterThanEqualAndNameContainingIgnoreCase(int capacity, String name);
-        long countByCapacityGreaterThanEqual(int capacity);
 
         // any other transaction locking same room will wait until this one commits
         // Only works inside @Transactional !!

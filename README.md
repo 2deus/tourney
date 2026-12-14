@@ -35,14 +35,12 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 ---
 | Method | Path                       | Status                            | Purpose                                                                |
 |--------|----------------------------|-----------------------------------|------------------------------------------------------------------------|
-| GET    | /api/{id}/name             | HTTP/1.1 200 OK                   | Get room name of room at id                                            |
 | GET    | /api/rooms                 | HTTP/1.1 200 OK                   | List all rooms                                                         |
 | GET    | /api/rooms/{id}            | HTTP/1.1 200 OK                   | Get room at id                                                         |
 | GET    | /api/rooms/1337            | HTTP/1.1 404 NOT FOUND            | Get room at id 1337 (non-existent)                                     |
 | GET    | /api/rooms?minCapacity=10  | HTTP/1.1 200 OK                   | List all rooms with minimum capacity of 10                             |
 | GET    | /api/rooms?minCapacity=999 | HTTP/1.1 200 OK                   | List all rooms with minimum capacity of 999 (none match: `[]`)         |
 | GET    | /api/rooms?keyword=s       | HTTP/1.1 200 OK                   | Get all rooms matching keyword in name                                 |
-| GET    | /api/rooms/count           | HTTP/1.1 200 OK                   | Print the number of rooms with capacity over 10                        |
 | POST   | /api/rooms                 | HTTP/1.1 201 CREATED / ...headers | Create a room and append to end of list                                |
 | POST   | /api/rooms                 | HTTP/1.1 400 BAD REQUEST          | Create a room with out of bounds capacity                              |
 | PUT    | /api/rooms/2               | HTTP/1.1 200 OK                   | Replace room at id 2                                                   |
@@ -181,8 +179,6 @@ From the project root:
 
 All tests must pass. Report is stored at `build/reports/tests/test/index.html`.
 
-Latest compiled report can be found [HERE](src/test/java/com/dongseo/server_hello/test_report.html)
-
 
 ## Dependencies
 
@@ -193,7 +189,7 @@ Latest compiled report can be found [HERE](src/test/java/com/dongseo/server_hell
 ## How to run
 
 ---
-**OPTION 1**: From the project root (server-hello), in PowerShell or cmd:
+**OPTION 1**: From the project root (tourney), in PowerShell or cmd:
 
 ### Windows
 
@@ -231,13 +227,13 @@ Run the .jar:
 ### Windows
 
 ```ps1
-java -jar build\libs\server-hello-2.0.jar
+java -jar build\libs\tourney-2.0.jar
 ```
 
 ### Linux
 
 ```bash
-java -jar build/libs/server-hello-2.0.jar
+java -jar build/libs/tourney-2.0.jar
 ```
 
 *Note: version may change. Check build.gradle in build\libs (after running the first line)*

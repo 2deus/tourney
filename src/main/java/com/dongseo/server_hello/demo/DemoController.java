@@ -19,17 +19,6 @@ public class DemoController {
         this.demoService = demoService;
     }
 
-    @GetMapping("/stats")
-    public DemoStatsResponse countRooms(@RequestParam(defaultValue = "0") int minCapacity) {
-        return new DemoStatsResponse(demoService.count(minCapacity));
-    }
-
-    @GetMapping("/{id}/name")
-    @ResponseStatus(HttpStatus.OK)
-    public String findOneDemo(@PathVariable Long id) {
-        return demoService.getNameFromId(id);
-    }
-
     @GetMapping("/rooms")
     public List<DemoResponse> all(@RequestParam(defaultValue = "0") @Min(value = 0, message = "minCapacity must be 0 or more") int minCapacity,
                                   @RequestParam(defaultValue = "") String keyword) {

@@ -68,9 +68,6 @@ Content-Type: application/json
 
 { "name": "Seminar A", "capacity": 50 }
 
-### 14. Stats: another controller sees the same data (expect {"rooms": 3})
-GET http://localhost:8080/api/stats
-
 ### ---------- Week 7: reservations (run reset.sql first) ----------
 
 ### 15. Reservations of room 1, ordered by start (expect 200, 3; owners mina, omar, omar)
@@ -270,10 +267,6 @@ Authorization: Basic bGVlOndyb25ncGFzcw==
 ### 48. Reading is still public (expect 200, 3 rooms: 46 was refused in Week 11)
 GET http://localhost:8080/api/rooms
 
-### 49. Who am I? (expect 200, username lee, authorities include "ROLE_USER")
-GET http://localhost:8080/api/auth/me
-Authorization: Basic bGVlOmxlZTEyMzQ1
-
 ### ---------- Week 10, hour 3: a token instead of the password ----------
 
 ### 50. Log in (expect 200, accessToken, tokenType "Bearer", expiresIn 1800). The script keeps the token.
@@ -289,10 +282,6 @@ POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
 { "username": "lee", "password": "wrongpass" }
-
-### 52. Who am I, with the token? (Week 11: expect 200, username lee, authorities include "ROLE_USER")
-GET http://localhost:8080/api/auth/me
-Authorization: Bearer {{token}}
 
 ### 53. Create a room with the token (Week 11: expect 403, "admin role required" — lee is a USER)
 POST http://localhost:8080/api/rooms
@@ -333,10 +322,6 @@ Content-Type: application/json
 { "username": "admin", "password": "admin1234" }
 
 > {% client.global.set("adminToken", response.body.accessToken); %}
-
-### 59. Who am I, with the admin token? (expect 200, authorities include "ROLE_ADMIN")
-GET http://localhost:8080/api/auth/me
-Authorization: Bearer {{adminToken}}
 
 ### 60. Admin creates a room with the token (expect 201 + Location: /api/rooms/5)
 POST http://localhost:8080/api/rooms

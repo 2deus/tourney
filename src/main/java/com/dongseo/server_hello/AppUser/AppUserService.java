@@ -47,7 +47,7 @@ public class AppUserService {
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {throw new BadCredentialsException("wrong username or password");}
         Instant rn = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("room-api").issuedAt(rn)
+                .issuer("tourney-api").issuedAt(rn)
                 .expiresAt(rn.plus(ttlMinutes, ChronoUnit.MINUTES))
                 .subject(user.getUsername())
                 .claim("role", user.getRole())

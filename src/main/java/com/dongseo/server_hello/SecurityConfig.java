@@ -71,7 +71,6 @@ public class SecurityConfig {
                     .requestMatchers(POST,   "/api/auth/login").permitAll()
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/error").permitAll()
 
-                    .requestMatchers(GET,    "/api/auth/me").authenticated()
                     .requestMatchers(GET,    "/api/reservations/**").authenticated()
                     .requestMatchers(GET,    "/api/**").permitAll()            // GET'ing the rest of /api/ is public
             //rule D - only ADMIN creates, changes or deletes

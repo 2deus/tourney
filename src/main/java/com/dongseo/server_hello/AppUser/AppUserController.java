@@ -2,8 +2,6 @@ package com.dongseo.server_hello.AppUser;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -19,13 +17,6 @@ public class AppUserController {
     public AppUserResponse signup(@Valid @RequestBody SignUpRequest req) {
         return AppUserResponse.from(
                 appUserService.signup(req.username(), req.password()));
-    }
-
-    // spring fills in Authentication with whoever the security filters logged in
-    // SecurityConfig rule makes this route authenticated so it is never null
-    @GetMapping("/api/auth/me")
-    public MeResponse me(Authentication authentication) {
-        return MeResponse.from(authentication);
     }
 
     @PostMapping("/api/auth/login")
