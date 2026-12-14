@@ -103,6 +103,12 @@ Every endpoint called with no token, as `loop` (`USER`) and as `admin`, on the s
 `http://localhost:8080/swagger-ui.html` lists the 13 endpoints. To call the protected ones (marked with a padlock):
 log in with A2, copy `accessToken`, press **Authorize** and paste it (without `Bearer `).
 
+### api.http
+
+[`api.http`](api.http) calls every endpoint in order (A1, A2, P1–P5, C1–C6): 60 requests, every success and every failure
+listed above, each titled with the status and message it should get. Run `reset.sql` first, then the three logins at the top
+(they keep `adminToken`, `loopToken` and `backToken`), then the rest top to bottom. It uses the IntelliJ HTTP Client format.
+
 The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
 so it is not mixed up with `Event`.
 

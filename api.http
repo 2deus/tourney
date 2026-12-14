@@ -1,321 +1,16 @@
-# Week 11: roles and owners. Run reset.sql first: 3 rooms, 3 accounts (mina, omar, admin), 5 reservations.
-#   mina  -> Authorization: Basic bWluYTptaW5hMTIzNA==      (USER)
-#   omar  -> Authorization: Basic b21hcjpvbWFyMTIzNA==      (USER)
-#   admin -> Authorization: Basic YWRtaW46YWRtaW4xMjM0      (ADMIN)
-# Room changes (POST, PUT, DELETE /api/rooms) now use admin (rule D). Bookings use mina; the owner is the login (rule C).
-# Week 10 requests that changed are marked "Week 11".
-
-### 1. List all rooms (expect 200, 3 rooms)
-GET http://localhost:8080/api/rooms
-
-### 2. Filter by capacity (expect 2 rooms)
-GET http://localhost:8080/api/rooms?minCapacity=6
-
-### 3. Filter by keyword (expect 1 room)
-GET http://localhost:8080/api/rooms?keyword=pod
-
-### 4. Both filters (expect 1 room)
-GET http://localhost:8080/api/rooms?minCapacity=6&keyword=roof
-
-### 5. One room (expect 200)
-GET http://localhost:8080/api/rooms/2
-
-### 6. Missing room (expect 404)
-GET http://localhost:8080/api/rooms/99
-
-### 7. Create (expect 201 + Location: /api/rooms/4)
-POST http://localhost:8080/api/rooms
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Rooftop", "capacity": 12 }
-
-### 8. Replace (expect 200)
-PUT http://localhost:8080/api/rooms/4
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Roof", "capacity": 10 }
-
-### 9. Replace missing room (expect 404)
-PUT http://localhost:8080/api/rooms/99
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Ghost", "capacity": 5 }
-
-### 10. Delete (expect 204)
-DELETE http://localhost:8080/api/rooms/4
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-### 11. Delete again (expect 404)
-DELETE http://localhost:8080/api/rooms/4
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-### ---------- Week 4 additions ----------
-
-### 12. Capacity 0 is rejected by the service (expect 400)
-POST http://localhost:8080/api/rooms
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Closet", "capacity": 0 }
-
-### 13. Capacity 50 is rejected (expect 400)
-PUT http://localhost:8080/api/rooms/1
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Seminar A", "capacity": 50 }
-
-### ---------- Week 7: reservations (run reset.sql first) ----------
-
-### 15. Reservations of room 1, ordered by start (expect 200, 3; owners mina, omar, omar)
-GET http://localhost:8080/api/rooms/1/reservations
-
-### 16. Reservations of a missing room (expect 404)
-GET http://localhost:8080/api/rooms/99/reservations
-
-### 17. Book room 1 as mina (expect 201 + Location: /api/reservations/6, "owner": "mina")
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-10-14T10:00:00", "endTime": "2026-10-14T11:00:00" }
-
-### 18. Overlaps Mina's 10:00-11:00 on 6 October (expect 409)
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00" }
-
-### 19. Starts exactly when Mina's ends: touching is not overlapping (expect 201 + /api/reservations/7)
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-10-06T11:00:00", "endTime": "2026-10-06T12:00:00" }
-
-### 20. End before start (expect 400)
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-10-15T12:00:00", "endTime": "2026-10-15T11:00:00" }
-
-### 21. Book a missing room (expect 404)
-POST http://localhost:8080/api/rooms/99/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-10-15T10:00:00", "endTime": "2026-10-15T11:00:00" }
-
-### 22. My reservations — mina's, with room names, in one JOIN (expect 200, 4: ids 3, 1, 7, 6). Week 11: was ?reservedBy=Mina
-GET http://localhost:8080/api/reservations/mine
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 23. Delete a room that has reservations (expect 409; admin passes rule D, then the 409 rule refuses)
-DELETE http://localhost:8080/api/rooms/1
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-### ---------- Assignment 5 ----------
-
-### 24. One reservation (expect 200, owner mina, Seminar A)
-GET http://localhost:8080/api/reservations/6
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 25. Cancel a reservation (expect 204: mina owns 7)
-DELETE http://localhost:8080/api/reservations/7
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### ---------- Week 9 in class: dirty checking and error bodies (rooms) ----------
-
-### 26. Same values again (expect 200; console: one select, no update)
-PUT http://localhost:8080/api/rooms/2
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Study Pod", "capacity": 4 }
-
-### 27. New values (expect 200; console: select, then update)
-PUT http://localhost:8080/api/rooms/2
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Study Pod XL", "capacity": 6 }
-
-### 28. Blank name (expect 400, fieldErrors: name)
-POST http://localhost:8080/api/rooms
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "", "capacity": 5 }
-
-### 29. Capacity 0 (expect 400, fieldErrors: capacity)
-POST http://localhost:8080/api/rooms
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Closet", "capacity": 0 }
-
-### 30. Two bad fields (expect 400, two fieldErrors)
-POST http://localhost:8080/api/rooms
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "", "capacity": 50 }
-
-### 31. Missing room (expect 404, message "room 99 not found")
-GET http://localhost:8080/api/rooms/99
-
-### 32. Room with reservations (expect 409, message "room 1 has reservations")
-DELETE http://localhost:8080/api/rooms/1
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-### 33. A URL that does not exist (expect 404, not 500)
-GET http://localhost:8080/api/nothing
-
-### ---------- Week 9 Lab E: reservations and bad input ----------
-
-### 34. Week 11: a reservedBy in the body is ignored. The owner is the login, not omar (expect 201 + /api/reservations/8, "owner": "mina")
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "reservedBy": "omar", "startTime": "2026-11-02T10:00:00", "endTime": "2026-11-02T11:00:00" }
-
-### 35. Missing endTime (expect 400, fieldErrors: endTime)
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-11-02T10:00:00" }
-
-### 36. End before start (expect 400, message "startTime must be before endTime")
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-11-02T12:00:00", "endTime": "2026-11-02T11:00:00" }
-
-### 37. Overlaps Mina (expect 409, message "room 1 is already booked at that time")
-POST http://localhost:8080/api/rooms/1/reservations
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{ "startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00" }
-
-### 38. Missing reservation (expect 404, message "reservation 99 not found")
-GET http://localhost:8080/api/reservations/99
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 39. Not an id (expect 400, "'id' has the wrong type"). Week 11: the ?reservedBy= search is gone
-GET http://localhost:8080/api/reservations/abc
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 40. Not a number (expect 400, "request body is missing or is not valid JSON")
-POST http://localhost:8080/api/rooms
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{ "name": "Lab", "capacity": "ten" }
-
-### 41. Not an id (expect 400, "'id' has the wrong type")
-GET http://localhost:8080/api/rooms/abc
-
-### ---------- Week 10, hour 2: Spring Security and HTTP Basic ----------
-
-### 42. Create a room without logging in (expect 401, message "login required")
-POST http://localhost:8080/api/rooms
-Content-Type: application/json
-
-{ "name": "Quiet Room", "capacity": 6 }
-
-### 43. Sign up (expect 201; the body has id, username and role, never the password)
-POST http://localhost:8080/api/auth/signup
-Content-Type: application/json
-
-{ "username": "lee", "password": "lee12345" }
-
-### 44. Same username again (expect 409, "username lee is taken")
-POST http://localhost:8080/api/auth/signup
-Content-Type: application/json
-
-{ "username": "lee", "password": "another123" }
-
-### 45. Bad signup (expect 400, fieldErrors: username and password)
-POST http://localhost:8080/api/auth/signup
-Content-Type: application/json
-
-{ "username": "Lee!", "password": "short" }
-
-### 46. Create a room as lee (Week 11: expect 403, "admin role required" — rule D)
-POST http://localhost:8080/api/rooms
-Content-Type: application/json
-Authorization: Basic bGVlOmxlZTEyMzQ1
-
-{ "name": "Quiet Room", "capacity": 6 }
-
-### 47. Wrong password (expect 401, "wrong username or password")
-POST http://localhost:8080/api/rooms
-Content-Type: application/json
-Authorization: Basic bGVlOndyb25ncGFzcw==
-
-{ "name": "Quiet Room 2", "capacity": 6 }
-
-### 48. Reading is still public (expect 200, 3 rooms: 46 was refused in Week 11)
-GET http://localhost:8080/api/rooms
-
-### ---------- Week 10, hour 3: a token instead of the password ----------
-
-### 50. Log in (expect 200, accessToken, tokenType "Bearer", expiresIn 1800). The script keeps the token.
-POST http://localhost:8080/api/auth/login
-Content-Type: application/json
-
-{ "username": "lee", "password": "lee12345" }
-
-> {% client.global.set("token", response.body.accessToken); %}
-
-### 51. Log in with a wrong password (expect 401, "wrong username or password")
-POST http://localhost:8080/api/auth/login
-Content-Type: application/json
-
-{ "username": "lee", "password": "wrongpass" }
-
-### 53. Create a room with the token (Week 11: expect 403, "admin role required" — lee is a USER)
-POST http://localhost:8080/api/rooms
-Content-Type: application/json
-Authorization: Bearer {{token}}
-
-{ "name": "Token Room", "capacity": 3 }
-
-### 54. A broken token (expect 401, "token is invalid or expired")
-POST http://localhost:8080/api/rooms
-Content-Type: application/json
-Authorization: Bearer abc.def.ghi
-
-{ "name": "Fake Room", "capacity": 3 }
-
-### 55. A broken token on a public GET (expect 401: a token that is sent is always checked)
-GET http://localhost:8080/api/rooms
-Authorization: Bearer abc.def.ghi
-
-### ---------- Week 10 Lab F ----------
-
-### 56. My reservations without logging in (expect 401, "login required")
-GET http://localhost:8080/api/reservations/mine
-
-
-### ---------- Week 11, hour 1: roles (rule D) ----------
-
-### 57. Sign up and ask for ADMIN (expect 201, "role": "USER": the client cannot choose its role)
-POST http://localhost:8080/api/auth/signup
-Content-Type: application/json
-
-{ "username": "kim", "password": "kim12345", "role": "ADMIN" }
-
-### 58. Log in as admin (expect 200). The script keeps the token as adminToken.
+# Tourney API: every endpoint (A1-A2, P1-P5, C1-C6) in the order of the video. IntelliJ HTTP Client format.
+# 1. Run reset.sql first. The ids below assume its sample data: the new event is 4, the new entries are 7 and 8.
+#    accounts (password = name + 1234): admin (ADMIN), loop, back, 127 (USER)
+#    events: 1 Winter Cup (CS1.6, navi vs vitality, 8 spots), 2 Duel Night (Tekken 8, full: 0 spots), 3 Aim Arena (CS1.6, no teams, 30)
+#    entries: loop owns 1-3, back owns 4-6 (one of each in every event)
+# 2. Run "0. Log in" first: it keeps adminToken, loopToken and backToken for the rest of the file.
+# 3. Then run top to bottom. Each title says what to expect: (expect status, "the message in the body").
+#    The R7 #n marks are the seven required failure cases (the same numbers as the tests).
+# Running it twice without reset.sql changes the answers (the account in A1 exists, the ids move on).
+
+### ---------- 0. Log in (A2) as admin, loop and back; the tokens are kept for the requests below ----------
+
+### 0a. admin (expect 200)
 POST http://localhost:8080/api/auth/login
 Content-Type: application/json
 
@@ -323,135 +18,372 @@ Content-Type: application/json
 
 > {% client.global.set("adminToken", response.body.accessToken); %}
 
-### 60. Admin creates a room with the token (expect 201 + Location: /api/rooms/5)
-POST http://localhost:8080/api/rooms
+### 0b. loop (expect 200)
+POST http://localhost:8080/api/auth/login
 Content-Type: application/json
+
+{ "username": "loop", "password": "loop1234" }
+
+> {% client.global.set("loopToken", response.body.accessToken); %}
+
+### 0c. back (expect 200)
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "back", "password": "back1234" }
+
+> {% client.global.set("backToken", response.body.accessToken); %}
+
+### ---------- A1: sign up (no login) ----------
+
+### A1: a new player (expect 201, "USER"; the body never contains the password)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "newplayer", "password": "newplayer1234" }
+
+### A1: asking for ADMIN changes nothing (expect 201, "USER": the client cannot choose its role)
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "sneaky", "password": "sneaky1234", "role": "ADMIN" }
+
+### A1: the same username again (expect 409, "username newplayer is taken")
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "newplayer", "password": "another1234" }
+
+### A1: bad username and short password (expect 400, "request has invalid fields", "username must be 3 to 20 lowercase letters or digits", "password must be 8 to 72 characters")
+POST http://localhost:8080/api/auth/signup
+Content-Type: application/json
+
+{ "username": "New Player!", "password": "short" }
+
+### ---------- A2: log in (no login) ----------
+
+### A2: the new player logs in (expect 200, "Bearer"; expiresIn 1800 seconds). Kept as playerToken for C1-C6
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "newplayer", "password": "newplayer1234" }
+
+> {% client.global.set("playerToken", response.body.accessToken); %}
+
+### A2: wrong password (expect 401, "wrong username or password")
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "newplayer", "password": "wrongpass1234" }
+
+### A2: an account that does not exist gets the same answer (expect 401, "wrong username or password")
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{ "username": "nobody", "password": "nobody1234" }
+
+### ---------- P1: create an event (ADMIN) ----------
+
+### P1: admin creates an event (expect 201, Location: /api/event/4, "Spring Major")
+POST http://localhost:8080/api/event
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Spring Major", "game": "Valorant", "spotsLeft": 16,
+  "teamA": "fnatic", "teamB": "sentinels",
+  "startTime": "2027-02-14T15:00:00", "endTime": "2027-02-14T21:00:00"
+}
+
+### P1: no token. R7 #5 (expect 401, "login required")
+POST http://localhost:8080/api/event
+Content-Type: application/json
+
+{
+  "name": "No Login Cup", "game": "Valorant", "spotsLeft": 8,
+  "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T12:00:00"
+}
+
+### P1: a USER token. R7 #4, rule D (expect 403, "admin role required")
+POST http://localhost:8080/api/event
+Authorization: Bearer {{loopToken}}
+Content-Type: application/json
+
+{
+  "name": "Loop Cup", "game": "Valorant", "spotsLeft": 8,
+  "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T12:00:00"
+}
+
+### P1: a broken token (expect 401, "token is invalid or expired": a token that is sent is always checked)
+POST http://localhost:8080/api/event
+Authorization: Bearer abc.def.ghi
+Content-Type: application/json
+
+{
+  "name": "Fake Cup", "game": "Valorant", "spotsLeft": 8,
+  "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T12:00:00"
+}
+
+### P1: blank name, negative spots, end before start. R7 #7 (expect 400, "request has invalid fields", "name is required", "spotsLeft must be 0 or more", "startTime must be before endTime")
+POST http://localhost:8080/api/event
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "", "game": "Valorant", "spotsLeft": -1,
+  "startTime": "2027-03-01T12:00:00", "endTime": "2027-03-01T10:00:00"
+}
+
+### P1: only one team (expect 400, "teamA and teamB must both be set or both be empty")
+POST http://localhost:8080/api/event
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Half Cup", "game": "CS1.6", "spotsLeft": 8, "teamA": "navi",
+  "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T12:00:00"
+}
+
+### P1: not JSON a number can be read from (expect 400, "request body is missing or is not valid JSON")
+POST http://localhost:8080/api/event
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Text Cup", "game": "CS1.6", "spotsLeft": "eight",
+  "startTime": "2027-03-01T10:00:00", "endTime": "2027-03-01T12:00:00"
+}
+
+### ---------- P2: list events (no login) ----------
+
+### P2: every event, soonest first (expect 200, "Duel Night", "Winter Cup", "Aim Arena", "Spring Major")
+GET http://localhost:8080/api/event
+
+### P2: one game, case ignored (expect 200, "Winter Cup", "Aim Arena")
+GET http://localhost:8080/api/event?game=cs1.6
+
+### P2: a game nobody plays (expect 200, an empty list: no match is not an error)
+GET http://localhost:8080/api/event?game=chess
+
+### P2: a blank filter (expect 400, "game filter must be 1 to 50 characters")
+GET http://localhost:8080/api/event?game=%20
+
+### ---------- P3: one event (no login) ----------
+
+### P3: Winter Cup (expect 200, "Winter Cup", "navi", "vitality")
+GET http://localhost:8080/api/event/1
+
+### P3: an event that does not exist (expect 404, "event 99 not found")
+GET http://localhost:8080/api/event/99
+
+### P3: not an id (expect 400, "'id' has wrong type")
+GET http://localhost:8080/api/event/abc
+
+### ---------- P4: replace an event (ADMIN) ----------
+
+### P4: admin renames event 4, fewer spots, new teams: it has no entries yet (expect 200, "Spring Major Finals", "g2")
+PUT http://localhost:8080/api/event/4
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Spring Major Finals", "game": "Valorant", "spotsLeft": 8,
+  "teamA": "fnatic", "teamB": "g2",
+  "startTime": "2027-02-14T15:00:00", "endTime": "2027-02-14T21:00:00"
+}
+
+### P4: new teams for Winter Cup, which has entries for navi and vitality (expect 409, "event 1 has entries, so its teams cannot change")
+PUT http://localhost:8080/api/event/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Winter Cup", "game": "CS1.6", "spotsLeft": 8,
+  "teamA": "faze", "teamB": "vitality",
+  "startTime": "2026-12-20T10:00:00", "endTime": "2026-12-20T18:00:00"
+}
+
+### P4: the same team twice, case ignored (expect 400, "request has invalid fields", "teamA and teamB must be different")
+PUT http://localhost:8080/api/event/4
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Spring Major Finals", "game": "Valorant", "spotsLeft": 8,
+  "teamA": "fnatic", "teamB": "FNATIC",
+  "startTime": "2027-02-14T15:00:00", "endTime": "2027-02-14T21:00:00"
+}
+
+### P4: a USER token, rule D (expect 403, "admin role required")
+PUT http://localhost:8080/api/event/4
+Authorization: Bearer {{loopToken}}
+Content-Type: application/json
+
+{
+  "name": "Loop Major", "game": "Valorant", "spotsLeft": 8,
+  "startTime": "2027-02-14T15:00:00", "endTime": "2027-02-14T21:00:00"
+}
+
+### P4: an event that does not exist (expect 404, "event 99 not found")
+PUT http://localhost:8080/api/event/99
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Ghost Cup", "game": "Valorant", "spotsLeft": 8,
+  "startTime": "2027-02-14T15:00:00", "endTime": "2027-02-14T21:00:00"
+}
+
+### ---------- P5: delete an event (ADMIN) ----------
+
+### P5: Winter Cup still has entries. R7 #6 (expect 409, "event 1 still has entries")
+DELETE http://localhost:8080/api/event/1
 Authorization: Bearer {{adminToken}}
 
-{ "name": "Admin Room", "capacity": 6 }
+### P5: a USER token, rule D (expect 403, "admin role required")
+DELETE http://localhost:8080/api/event/4
+Authorization: Bearer {{loopToken}}
 
-### 61. mina creates a room (expect 403, "admin role required")
-POST http://localhost:8080/api/rooms
-Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
+### P5: no token (expect 401, "login required")
+DELETE http://localhost:8080/api/event/4
 
-{ "name": "Mina Room", "capacity": 4 }
-
-### 62. lee changes room 5 with his token (expect 403, "admin role required")
-PUT http://localhost:8080/api/rooms/5
-Content-Type: application/json
-Authorization: Bearer {{token}}
-
-{ "name": "Lee Room", "capacity": 4 }
-
-### 63. Nobody logged in deletes room 5 (expect 401, not 403: we don't know who you are yet)
-DELETE http://localhost:8080/api/rooms/5
-
-### 64. mina books room 5 (expect 201 + /api/reservations/9: "/api/rooms/*" does not match /api/rooms/5/reservations)
-POST http://localhost:8080/api/rooms/5/reservations
-Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-{ "startTime": "2026-11-20T10:00:00", "endTime": "2026-11-20T11:00:00" }
-
-### 65. Admin deletes room 5 (expect 409, "room 5 has reservations": rule D lets admin in, the 409 rule still applies)
-DELETE http://localhost:8080/api/rooms/5
+### P5: admin deletes the event made in P1, nobody entered it (expect 204)
+DELETE http://localhost:8080/api/event/4
 Authorization: Bearer {{adminToken}}
 
-### ---------- Week 11, hour 2: owners (rule C) ----------
-
-### 66. mina's reservations (expect 200, 5: ids 3, 1, 6, 8, 9)
-GET http://localhost:8080/api/reservations/mine
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 67. omar's reservations (expect 200, 3: ids 2, 4, 5)
-GET http://localhost:8080/api/reservations/mine
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-### 68. omar reads mina's reservation (expect 403, "reservation 9 belongs to another user")
-GET http://localhost:8080/api/reservations/9
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-### 69. Admin reads it (expect 200: the owner or an admin)
-GET http://localhost:8080/api/reservations/9
+### P5: the same event again (expect 404, "event 4 not found")
+DELETE http://localhost:8080/api/event/4
 Authorization: Bearer {{adminToken}}
 
-### 70. omar cancels mina's reservation (expect 403)
-DELETE http://localhost:8080/api/reservations/9
-Authorization: Basic b21hcjpvbWFyMTIzNA==
+### ---------- C1: enter an event (any login; rules A and B). The new player from A2 plays ----------
 
-### 71. omar reads a reservation that does not exist (expect 404: we look it up before we check the owner)
-GET http://localhost:8080/api/reservations/99
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-### ---------- Week 11 Lab G: PUT /api/reservations/{id} — the owner only ----------
-
-### 72. mina moves her reservation (expect 200, 14:00 to 15:00)
-PUT http://localhost:8080/api/reservations/9
+### C1: enter Winter Cup for navi, typed in capitals (expect 201, Location: /api/entry/7, "newplayer", "navi"; Winter Cup 8 -> 7 spots)
+POST http://localhost:8080/api/event/1/entry
+Authorization: Bearer {{playerToken}}
 Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
 
-{ "startTime": "2026-11-20T14:00:00", "endTime": "2026-11-20T15:00:00" }
+{ "association": "NAVI" }
 
-### 73. The same time again (expect 200: a reservation does not overlap itself)
-PUT http://localhost:8080/api/reservations/9
+### C1: a team that is not in Winter Cup. R7 #2, rule B (expect 400, "entry must match either team listed in the event")
+POST http://localhost:8080/api/event/1/entry
+Authorization: Bearer {{playerToken}}
 Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
 
-{ "startTime": "2026-11-20T14:00:00", "endTime": "2026-11-20T15:00:00" }
+{ "association": "faze" }
 
-### 74. omar moves mina's reservation (expect 403)
-PUT http://localhost:8080/api/reservations/9
+### C1: Duel Night has no spots left. R7 #1, rule A (expect 409, "no more spots left in the tournament")
+POST http://localhost:8080/api/event/2/entry
+Authorization: Bearer {{playerToken}}
+
+### C1: Aim Arena has no teams, so no body is needed (expect 201, Location: /api/entry/8, "Aim Arena"; 30 -> 29 spots)
+POST http://localhost:8080/api/event/3/entry
+Authorization: Bearer {{playerToken}}
+
+### C1: a team for an event without teams, rule B (expect 400, "entry must match either team listed in the event")
+POST http://localhost:8080/api/event/3/entry
+Authorization: Bearer {{loopToken}}
 Content-Type: application/json
-Authorization: Basic b21hcjpvbWFyMTIzNA==
 
-{ "startTime": "2026-11-20T16:00:00", "endTime": "2026-11-20T17:00:00" }
+{ "association": "navi" }
 
-### 75. Admin moves it (expect 403: changing is for the owner only, not the admin)
-PUT http://localhost:8080/api/reservations/9
+### C1: an event that does not exist (expect 404, "event 99 not found")
+POST http://localhost:8080/api/event/99/entry
+Authorization: Bearer {{playerToken}}
+
+### C1: no token (expect 401, "login required")
+POST http://localhost:8080/api/event/1/entry
 Content-Type: application/json
+
+{ "association": "navi" }
+
+### Winter Cup after C1 (expect 200, "spotsLeft": 7: one spot taken)
+GET http://localhost:8080/api/event/1
+
+### ---------- C2: an event's entries (no login) ----------
+
+### C2: Winter Cup's entries, oldest first: loop, back, newplayer (expect 200, "loop", "back", "newplayer")
+GET http://localhost:8080/api/event/1/entry
+
+### C2: an event that does not exist (expect 404, "event 99 not found")
+GET http://localhost:8080/api/event/99/entry
+
+### ---------- C3: my entries (any login) ----------
+
+### C3: the new player's entries, 7 and 8 (expect 200, "Winter Cup", "Aim Arena")
+GET http://localhost:8080/api/entry/mine
+Authorization: Bearer {{playerToken}}
+
+### C3: no token (expect 401, "login required")
+GET http://localhost:8080/api/entry/mine
+
+### ---------- C4: one entry (owner or admin; rule C) ----------
+
+### C4: the owner reads entry 7 (expect 200, "newplayer", "Winter Cup")
+GET http://localhost:8080/api/entry/7
+Authorization: Bearer {{playerToken}}
+
+### C4: back reads loop's entry 1. R7 #3, rule C (expect 403, "entry 1 belongs to another user")
+GET http://localhost:8080/api/entry/1
+Authorization: Bearer {{backToken}}
+
+### C4: admin reads it (expect 200, "loop": the owner or an admin)
+GET http://localhost:8080/api/entry/1
 Authorization: Bearer {{adminToken}}
 
-{ "startTime": "2026-11-20T16:00:00", "endTime": "2026-11-20T17:00:00" }
+### C4: an entry that does not exist (expect 404, "entry 99 not found": looked up before the owner is checked)
+GET http://localhost:8080/api/entry/99
+Authorization: Bearer {{backToken}}
 
-### 76. mina moves reservation 6 onto her own 10:00-11:00 on 6 October (expect 409, "room 1 is already booked at that time")
-PUT http://localhost:8080/api/reservations/6
+### ---------- C5: change the team (owner only; rules B and C) ----------
+
+### C5: the owner switches entry 7 to vitality (expect 200, "vitality")
+PUT http://localhost:8080/api/entry/7
+Authorization: Bearer {{playerToken}}
 Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
 
-{ "startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00" }
+{ "association": "Vitality" }
 
-### 77. End before start (expect 400, "startTime must be before endTime")
-PUT http://localhost:8080/api/reservations/9
+### C5: a team that is not in the event, rule B (expect 400, "entry must match either team listed in the event")
+PUT http://localhost:8080/api/entry/7
+Authorization: Bearer {{playerToken}}
 Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
 
-{ "startTime": "2026-11-20T15:00:00", "endTime": "2026-11-20T14:00:00" }
+{ "association": "faze" }
 
-### 78. A reservation that does not exist (expect 404)
-PUT http://localhost:8080/api/reservations/99
+### C5: back changes loop's entry, rule C (expect 403, "entry 1 belongs to another user")
+PUT http://localhost:8080/api/entry/1
+Authorization: Bearer {{backToken}}
 Content-Type: application/json
-Authorization: Basic bWluYTptaW5hMTIzNA==
 
-{ "startTime": "2026-11-20T14:00:00", "endTime": "2026-11-20T15:00:00" }
+{ "association": "vitality" }
 
-### 79. Admin cancels mina's reservation (expect 204: the owner or an admin)
-DELETE http://localhost:8080/api/reservations/9
+### C5: admin changes loop's entry (expect 403, "entry 1 belongs to another user": an admin may read or remove, never play for someone)
+PUT http://localhost:8080/api/entry/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "association": "vitality" }
+
+### ---------- C6: leave an event (owner or admin) ----------
+
+### C6: the owner leaves Aim Arena (expect 204; the spot goes back)
+DELETE http://localhost:8080/api/entry/8
+Authorization: Bearer {{playerToken}}
+
+### Aim Arena after C6 (expect 200, "spotsLeft": 30: back to where it was)
+GET http://localhost:8080/api/event/3
+
+### C6: back removes the new player's entry, rule C (expect 403, "entry 7 belongs to another user")
+DELETE http://localhost:8080/api/entry/7
+Authorization: Bearer {{backToken}}
+
+### C6: admin removes it (expect 204: the owner or an admin)
+DELETE http://localhost:8080/api/entry/7
 Authorization: Bearer {{adminToken}}
 
-### 80. Now room 5 is empty: admin deletes it (expect 204)
-DELETE http://localhost:8080/api/rooms/5
+### C6: the same entry again (expect 404, "entry 7 not found")
+DELETE http://localhost:8080/api/entry/7
 Authorization: Bearer {{adminToken}}
 
-### ---------- Week 11, hour 3: CORS (what a browser asks first) ----------
-
-### 81. Preflight from Live Server (expect 200 and Access-Control-Allow-Origin: http://localhost:5500)
-OPTIONS http://localhost:8080/api/rooms
-Origin: http://localhost:5500
-Access-Control-Request-Method: POST
-Access-Control-Request-Headers: authorization, content-type
-
-### 82. Preflight from a page we did not list (expect 403, body "Invalid CORS request" — not ApiError: the CORS filter answers first)
-OPTIONS http://localhost:8080/api/rooms
-Origin: http://evil.example
-Access-Control-Request-Method: POST
+### Winter Cup after C6 (expect 200, "spotsLeft": 8: every spot taken in C1 is back)
+GET http://localhost:8080/api/event/1
