@@ -57,10 +57,10 @@ INSERT INTO app_user (username, password_hash, role) VALUES ('back',  '$2a$10$AY
 INSERT INTO app_user (username, password_hash, role) VALUES ('127',   '$2a$10$X2Qhyj3H0CLtKvPgUKb4q.y9GB0mVrlcrSxKWT4Srg87HyshtYxWK', 'USER');
 
 -- events. spots_left is what is still free AFTER the sign-ups below, so the numbers agree:
---   1 Winter Cup:  team event, 8 places, 2 taken -> 6 left.  Rule B: association must be 'navi' or 'vitality'
---   2 Duel Night:  maxPlayers = 2, both taken    -> 0 left.  Rule A: the next sign-up gets 409
---   3 Aim Arena:   no teams, 16 places, 2 taken  -> 14 left. Rule B: association must be empty
--- events 1 and 3 are both CS2, so P2's ?game=cs2 returns two of the three
+--   1 Winter Cup:  team event, 10 places, 2 taken -> 8 left.  Rule B: association must be 'navi' or 'vitality'
+--   2 Duel Night:  maxPlayers = 2, both taken     -> 0 left.  Rule A: the next sign-up gets 409
+--   3 Aim Arena:   no teams, 32 places, 2 taken   -> 30 left. Rule B: association must be empty
+-- events 1 and 3 are both CS1.6, so P2's ?game=cs1.6 returns two of the three
 INSERT INTO event (name, game, spots_left, team_a, team_b, start_time, end_time)
     VALUES ('Winter Cup', 'CS1.6',    8,  'navi', 'vitality', '2026-12-20 10:00:00', '2026-12-20 18:00:00');
 INSERT INTO event (name, game, spots_left, team_a, team_b, start_time, end_time)

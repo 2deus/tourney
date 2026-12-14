@@ -124,10 +124,10 @@ Neither foreign key cascades: an event that still has sign-ups cannot be deleted
 |-------|------------|----------|--------------------|------------|----------------------------------------------|
 | 1     | Winter Cup | CS1.6    | `navi`, `vitality` | 8 of 10    | Rule B: `faze` gets 400; P5 on it gets 409   |
 | 2     | Duel Night | Tekken 8 | none               | 0 of 2     | Rule A: the next sign-up gets 409            |
-| 3     | Aim Arena  | CS1.6    | none               | 304 of 32  | Rule B: any association gets 400             |
+| 3     | Aim Arena  | CS1.6    | none               | 30 of 32   | Rule B: any association gets 400             |
 
 Each event has one sign-up from `loop` and one from `back`. Rule C: `back` changing sign-up 1 (loop's) gets 403.
-Rule D: `loop` creating an event gets 403. `GET /api/event?game=cs2` returns events 1 and 3.
+Rule D: `loop` creating an event gets 403. `GET /api/event?game=cs1.6` returns events 1 and 3.
 
 ## Setting up MySQL
 
