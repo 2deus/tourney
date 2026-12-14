@@ -76,7 +76,6 @@ public class SecurityConfig {
 
                     // C3, C4: reading entries needs a login (who may read which one is rule C in the service)
                     .requestMatchers(GET,    "/api/entry/**").authenticated()
-                    .requestMatchers(GET,    "/api/reservations/**").authenticated()    // TODO: remove
 
                     // P2, P3, C2: every other read is public
                     .requestMatchers(GET,    "/api/**").permitAll()
@@ -86,9 +85,6 @@ public class SecurityConfig {
                     .requestMatchers(POST,   "/api/event").hasRole("ADMIN")
                     .requestMatchers(PUT,    "/api/event/*").hasRole("ADMIN")
                     .requestMatchers(DELETE, "/api/event/*").hasRole("ADMIN")
-                    .requestMatchers(POST,   "/api/rooms").hasRole("ADMIN")             // TODO: remove
-                    .requestMatchers(PUT,    "/api/rooms/*").hasRole("ADMIN")           // TODO: remove
-                    .requestMatchers(DELETE, "/api/rooms/*").hasRole("ADMIN")           // TODO: remove
 
                     // C1, C5, C6 and anything else: any logged-in account
                     .anyRequest().authenticated())

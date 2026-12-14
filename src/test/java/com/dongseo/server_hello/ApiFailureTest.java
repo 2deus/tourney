@@ -18,7 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 // for the whole app (security, controllers, ApiExceptionHandler, JPA, etc.) through MockMvc.
 // the "test" profile swaps MySQL for an in-memory H2 filled from reset.sql (application-test.properties).
-// @Transactional rolls every test back, so each test starts from the reset.sql data
+// @Transactional rolls every test back, so each test starts from the reset.sql data.
+//
+// the event and entry endpoints have no controllers yet (Phase C), but security answers before a
+// controller is ever looked up, so 401 and 403 can already be tested on their URLs
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -41,97 +44,46 @@ class ApiFailureTest {
         return "Bearer " + JsonPath.read(body, "$.accessToken");
     }
 
-    // ---------- step 8 (noLoginIs401 and userCreatingRoomIs403 are also R7 #5 and #4) ----------
+    // ---------- A1: sign up ----------
 
     @Test
-    void noLoginIs401() throws Exception {                      // R7 #5: no token
-        mvc.perform(delete("/api/rooms/1"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("login required"));
-    }
-
-    @Test
-    void userCreatingRoomIs403() throws Exception {             // R7 #4: rule D
-        mvc.perform(post("/api/rooms")
-                        .header("Authorization", bearer("mina"))
+    void signupIs201() throws Exception {                       // A1: success
+        mvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "name": "Test Room", "capacity": 5 }
-                                """))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("admin role required"));
-    }
-
-    @Test
-    void adminCreatingRoomIs201() throws Exception {            // the same request, as admin
-        mvc.perform(post("/api/rooms")
-                        .header("Authorization", bearer("admin"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "name": "Test Room", "capacity": 5 }
+                                { "username": "newplayer", "password": "longenough1" }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.name").value("Test Room"));
+                .andExpect(jsonPath("$.username").value("newplayer"))
+                .andExpect(jsonPath("$.role").value("USER"))
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());   // never send the hash back
     }
 
-    // ---------- lab H2: R7 fails ----------
-
     @Test
-    void overlapIs409() throws Exception {                      // R7 #1: rule A
-        mvc.perform(post("/api/rooms/1/reservations")
-                        .header("Authorization", bearer("omar"))
+    void takenUsernameIs409() throws Exception {                // A1: 409
+        mvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00" }
+                                { "username": "mina", "password": "longenough1" }
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("room 1 is already booked for that time"));
+                .andExpect(jsonPath("$.message").value("username mina is taken"));
     }
 
     @Test
-    void endBeforeStartIs400() throws Exception {               // R7 #2: rule B
-        mvc.perform(post("/api/rooms/1/reservations")
-                        .header("Authorization", bearer("mina"))
+    void invalidSignupIs400() throws Exception {                // R7 #7: validation fails -> 400
+        mvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "startTime": "2026-12-01T11:00:00", "endTime": "2026-12-01T10:00:00" }
+                                { "username": "Mina!", "password": "longenough1" }
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("request has invalid fields"))
-                .andExpect(jsonPath("$.fieldErrors[0].message").value("startTime must be before endTime"));
+                .andExpect(jsonPath("$.fieldErrors[0].field").value("username"))
+                .andExpect(jsonPath("$.fieldErrors[0].message").value("username must be 3 to 20 lowercase letters or digits"));
     }
 
-    @Test
-    void anotherUsersReservationIs403() throws Exception {      // R7 #3: rule C
-        mvc.perform(get("/api/reservations/1")
-                        .header("Authorization", bearer("omar")))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("reservation 1 belongs to another user"));
-    }
-
-    @Test
-    void deleteRoomWithReservationsIs409() throws Exception {   // R7 #6: P5, room has children
-        mvc.perform(delete("/api/rooms/1")
-                        .header("Authorization", bearer("admin")))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("room 1 has reservations"));
-    }
-
-    @Test
-    void missingFieldIs400() throws Exception {                 // R7 #7: validation
-        mvc.perform(post("/api/rooms/1/reservations")
-                        .header("Authorization", bearer("mina"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "startTime": "2026-12-01T10:00:00" }
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("request has invalid fields"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("endTime"));
-    }
-
-    // ---------- done early ----------
+    // ---------- A2: log in ----------
 
     @Test
     void wrongPasswordIs401() throws Exception {                // A2: 401
@@ -144,11 +96,18 @@ class ApiFailureTest {
                 .andExpect(jsonPath("$.message").value("wrong username or password"));
     }
 
-    // ---------- A5: JWT is the only way in ----------
+    // ---------- 401: no login, bad token, HTTP Basic ----------
+
+    @Test
+    void noLoginIs401() throws Exception {                      // R7 #5: no token (P5 without a login)
+        mvc.perform(delete("/api/event/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("login required"));
+    }
 
     @Test
     void badTokenIs401() throws Exception {                     // a token we did not sign, or one that expired
-        mvc.perform(get("/api/reservations/mine")
+        mvc.perform(get("/api/entry/mine")
                         .header("Authorization", "Bearer not.a.token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("token is invalid or expired"));
@@ -159,60 +118,29 @@ class ApiFailureTest {
         String basic = "Basic " + Base64.getEncoder()
                 .encodeToString("mina:mina1234".getBytes(StandardCharsets.UTF_8));
 
-        mvc.perform(get("/api/reservations/mine")
+        mvc.perform(get("/api/entry/mine")
                         .header("Authorization", basic))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("login required"));
     }
 
+    // ---------- 403: rule D ----------
+
     @Test
-    void userTokenCannotDeleteRoom() throws Exception {         // rule D on DELETE, with a real token
-        mvc.perform(delete("/api/rooms/3")
-                        .header("Authorization", bearer("omar")))
+    void userCreatingEventIs403() throws Exception {            // R7 #4: rule D on P1
+        mvc.perform(post("/api/event")
+                        .header("Authorization", bearer("mina"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("admin role required"));
     }
 
     @Test
-    void missingReservationIs404() throws Exception {
-        mvc.perform(get("/api/reservations/99")
+    void userDeletingEventIs403() throws Exception {            // rule D on P5
+        mvc.perform(delete("/api/event/1")
                         .header("Authorization", bearer("omar")))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("reservation 99 not found"));
-    }
-
-    // ---------- bugfixes: empty lists, bad filter, fetch joins ----------
-
-    @Test
-    void searchWithNoMatchIs200AndEmpty() throws Exception {    // P2: nothing found is not 404
-        mvc.perform(get("/api/rooms?minCapacity=999"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
-    }
-
-    @Test
-    void negativeFilterIs400() throws Exception {               // P2: bad filter
-        mvc.perform(get("/api/rooms?minCapacity=-1"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("request has invalid parameters"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("minCapacity"))
-                .andExpect(jsonPath("$.fieldErrors[0].message").value("minCapacity must be 0 or more"));
-    }
-
-    @Test
-    void mineWithNoneIs200AndEmpty() throws Exception {         // C3: admin owns no reservations
-        mvc.perform(get("/api/reservations/mine")
-                        .header("Authorization", bearer("admin")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
-    }
-
-    @Test
-    void roomReservationsCarryRoomAndOwner() throws Exception { // C2: room name and owner come from the JOIN FETCH
-        mvc.perform(get("/api/rooms/1/reservations"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].demoName").value("Seminar A"))
-                .andExpect(jsonPath("$[0].owner").value("mina"));
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("admin role required"));
     }
 }

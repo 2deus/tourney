@@ -28,83 +28,64 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 
 ### Rules
 
-| Rule | Who                                            | Where it is checked                 |
-|------|------------------------------------------------|-------------------------------------|
-| A    | Anyone may read rooms                          | `SecurityConfig`                    |
-| B    | Reservations need a login                      | `SecurityConfig`                    |
-| C    | A reservation belongs to its owner             | `AppointmentService` (needs the DB) |
-| D    | Only `ADMIN` creates, changes or deletes rooms | `SecurityConfig`                    |
+| Rule | What                                                                      | Status | Where it is checked |
+|------|---------------------------------------------------------------------------|--------|---------------------|
+| A    | An entry needs a free spot: `spotsLeft` must be above 0                   | 409    | `EntryService`      |
+| B    | An entry's `association` must be `teamA` or `teamB` of its event          | 400    | `EntryService`      |
+| C    | Only the owner reads, changes or deletes an entry (`ADMIN` may read/delete) | 403  | `EntryService`      |
+| D    | Only `ADMIN` creates, changes or deletes events                           | 403    | `SecurityConfig`    |
 
-`SecurityConfig` can only see the method, the URL and the role. Ownership (rule C) needs the reservation row, so the service loads it first (404 if missing), then compares the owner (403 if belongs to someone else).
+`SecurityConfig` can only see the method, the URL and the role. Ownership (rule C) needs the entry row, so the service loads it first (404 if missing), then compares the owner (403 if it belongs to someone else).
 
 ## Endpoint table
 
 ---
-| Method | Path                       | Status                            | Purpose                                                                |
-|--------|----------------------------|-----------------------------------|------------------------------------------------------------------------|
-| GET    | /api/rooms                 | HTTP/1.1 200 OK                   | List all rooms                                                         |
-| GET    | /api/rooms/{id}            | HTTP/1.1 200 OK                   | Get room at id                                                         |
-| GET    | /api/rooms/1337            | HTTP/1.1 404 NOT FOUND            | Get room at id 1337 (non-existent)                                     |
-| GET    | /api/rooms?minCapacity=10  | HTTP/1.1 200 OK                   | List all rooms with minimum capacity of 10                             |
-| GET    | /api/rooms?minCapacity=999 | HTTP/1.1 200 OK                   | List all rooms with minimum capacity of 999 (none match: `[]`)         |
-| GET    | /api/rooms?keyword=s       | HTTP/1.1 200 OK                   | Get all rooms matching keyword in name                                 |
-| POST   | /api/rooms                 | HTTP/1.1 201 CREATED / ...headers | Create a room and append to end of list                                |
-| POST   | /api/rooms                 | HTTP/1.1 400 BAD REQUEST          | Create a room with out of bounds capacity                              |
-| PUT    | /api/rooms/2               | HTTP/1.1 200 OK                   | Replace room at id 2                                                   |
-| PUT    | /api/rooms/1337            | HTTP/1.1 404 NOT FOUND            | Replace a room at id 1337 (non-existent)                               |
-| PUT    | /api/rooms/2               | HTTP/1.1 400 BAD REQUEST          | Replace room at id 2 with one whose capacity is out of bounds          |
-| DELETE | /api/rooms/3               | HTTP/1.1 204 EMPTY                | Delete a room at id 3                                                  |
-| DELETE | /api/2                     | HTTP/1.1 409 CONFLICT             | Delete a room at id 2, which has reservations                          |
-| DELETE | /api/{id}                  | HTTP/1.1 404 NOT FOUND            | Delete room at id 1337 (non-existent)                                  |
+The event and entry endpoints are being rebuilt from the room example. Until their controllers exist they answer 404,
+but security already applies: a missing token gives 401 and a `USER` token on an admin endpoint gives 403.
 
-## Appointment endpoint table
-
----
-| Method | Path                                 | Status                            | Purpose                                                              |
-|--------|--------------------------------------|-----------------------------------|----------------------------------------------------------------------|
-| GET    | /api/rooms/1/reservations            | HTTP/1.1 200 OK                   | List all appointments of room 1, ordered by start time               |
-| GET    | /api/rooms/1337/reservations         | HTTP/1.1 404 NOT FOUND            | List appointments of room 1337 (non-existent)                        |
-| GET    | /api/reservations/mine               | HTTP/1.1 200 OK                   | List the logged-in user's appointments (`[]` if none)                |
-| GET    | /api/reservations/1                  | HTTP/1.1 200 OK                   | Get appointment at id 1                                              |
-| GET    | /api/reservations/1337               | HTTP/1.1 404 NOT FOUND            | Get appointment at id 1337 (non-existent)                            |
-| POST   | /api/rooms/1/reservations            | HTTP/1.1 201 CREATED / ...headers | Book room 1; `Location` points to `/api/reservations/{id}`           |
-| POST   | /api/rooms/1/reservations            | HTTP/1.1 400 BAD REQUEST          | Book room 1 with blank `appointedBy`, missing time, or end < start   |
-| POST   | /api/rooms/1/reservations            | HTTP/1.1 409 CONFLICT             | Book room 1 at a time that overlaps an existing appointment          |
-| POST   | /api/rooms/1337/reservations         | HTTP/1.1 404 NOT FOUND            | Book room 1337 (non-existent)                                        |
-| DELETE | /api/reservations/1                  | HTTP/1.1 204 EMPTY                | Cancel appointment at id 1                                           |
-| DELETE | /api/reservations/1337               | HTTP/1.1 404 NOT FOUND            | Cancel appointment at id 1337 (non-existent)                         |
+| #  | Method | Path                     | Login           | Purpose                                      |
+|----|--------|--------------------------|-----------------|----------------------------------------------|
+| A1 | POST   | /api/auth/signup         | none            | Create a `USER` account                      |
+| A2 | POST   | /api/auth/login          | none            | Get a JWT                                    |
+| P1 | POST   | /api/event               | `ADMIN`         | Create an event                              |
+| P2 | GET    | /api/event?game=         | none            | List events, optionally of one game          |
+| P3 | GET    | /api/event/{id}          | none            | Get one event                                |
+| P4 | PUT    | /api/event/{id}          | `ADMIN`         | Replace an event                             |
+| P5 | DELETE | /api/event/{id}          | `ADMIN`         | Delete an event (409 while it has entries)   |
+| C1 | POST   | /api/event/{id}/entry    | any             | Enter an event (rules A and B)               |
+| C2 | GET    | /api/event/{id}/entry    | none            | List an event's entries                      |
+| C3 | GET    | /api/entry/mine          | any             | List my entries                              |
+| C4 | GET    | /api/entry/{id}          | owner or admin  | Get one entry                                |
+| C5 | PUT    | /api/entry/{id}          | owner           | Change an entry's association (rule B)       |
+| C6 | DELETE | /api/entry/{id}          | owner or admin  | Leave an event (gives the spot back)         |
 
 ## Database
 
 This project uses [MySQL](https://www.mysql.com/) to store surviving data.
 
-`reset.sql` builds the two tables and fills them with data.
+`reset.sql` builds the tables and fills them with data. The `entry` table is added next.
 
-### Table `demo`
+### Table `app_user`
 
-| Column     | Type         | Constraints                      |
-|------------|--------------|----------------------------------|
-| `id`       | BIGINT       | Primary key, auto-generated      |
-| `name`     | VARCHAR(100) | NOT NULL                         |
-| `capacity` | INT          | NOT NULL, CHECK between 1 and 20 |
+| Column          | Type         | Constraints                  |
+|-----------------|--------------|------------------------------|
+| `id`            | BIGINT       | Primary key, auto-generated  |
+| `username`      | VARCHAR(20)  | NOT NULL, UNIQUE             |
+| `password_hash` | VARCHAR(100) | NOT NULL (BCrypt)            |
+| `role`          | VARCHAR(20)  | NOT NULL, `USER` or `ADMIN`  |
 
-### Table `appointment`
+### Table `event`
 
-| Column         | Type         | Constraints                         |
-|----------------|--------------|-------------------------------------|
-| `id`           | BIGINT       | Primary key, auto-generated         |
-| `demo_id`      | BIGINT       | NOT NULL, foreign key to `demo(id)` |
-| `appointed_by` | VARCHAR(100) | NOT NULL                            |
-| `start_time`   | DATETIME     | NOT NULL                            |
-| `end_time`     | DATETIME     | NOT NULL                            |
-
-### Relationship
-
-| Parent table | Child table   | Join column                       | Cardinality                            |
-|--------------|---------------|-----------------------------------|----------------------------------------|
-| `demo`       | `appointment` | `appointment.demo_id` = `demo.id` | One room has many appointments (1 : N) |
-
-One reservation can only belong to one room (1:N)
+| Column       | Type         | Constraints                                          |
+|--------------|--------------|------------------------------------------------------|
+| `id`         | BIGINT       | Primary key, auto-generated                          |
+| `name`       | VARCHAR(100) | NOT NULL                                             |
+| `game`       | VARCHAR(50)  | NOT NULL                                             |
+| `spots_left` | INT          | NOT NULL, CHECK `>= 0`                               |
+| `team_a`     | VARCHAR(50)  | NULL; both teams set and different, or both NULL     |
+| `team_b`     | VARCHAR(50)  | NULL                                                 |
+| `start_time` | DATETIME     | NOT NULL, CHECK `start_time < end_time`              |
+| `end_time`   | DATETIME     | NOT NULL                                             |
 
 ## Setting up MySQL
 
@@ -133,28 +114,12 @@ use tourneydb;
 source /path/to/root/of/project/reset.sql;
 ```
 
-The web layer returns 409 through `ApiExceptionHandler`, because HTTP status codes belong here, so the handler only translates exceptions thrown by the database.
-
-Hibernate:
-```mysql
-select d1_0.id, d1_0.capacity, d1_0.name
-    from demo d1_0
-    where d1_0.id=?;
-    
-update demo
-    set capacity=?, name=?
-    where id=?
-```
-
-The select loads the existing room by id (findById), and the update then writes the new name and capacity back because they differ from the loaded row (save).
-
 ## Tests
 
 ---
 | Class                         | Kind                         | What it checks                                                                                   |
 |-------------------------------|------------------------------|--------------------------------------------------------------------------------------------------|
-| `ReservationServiceTest`      | Service test (JUnit+Mockito) | `AppointmentService` rules (400, 404, 403, 409, owner/admin) with fake repositories. No database |
-| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for 401, 403, 409, 400, 404                    |
+| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for sign-up, login, 401 and 403                |
 | `ServerHelloApplicationTests` | Native test                  | The application context starts                                                                   |
 
 ### Before running
@@ -168,7 +133,6 @@ It swaps in:
 2. **A fixed JWT signing key** that's used in tests.
 
 Each API test is `@Transactional` and rolled back, so `reset.sql` is sampled on each test.
-`ReservationServiceTest` does not use Spring or a database at all.
 
 ### Running
 
