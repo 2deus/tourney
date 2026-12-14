@@ -159,14 +159,16 @@ The select loads the existing room by id (findById), and the update then writes 
 
 ### Before running
 
-`ApiFailureTest` & `ServerHelloApplicationTests` need:
+`ApiFailureTest` and `ServerHelloApplicationTests` run with the `test` profile (`@ActiveProfiles("test")`), which reads
+`src/test/resources/application-test.properties` on top of the normal settings.
 
-1. **MySQL running**, with the `tourneydb` database and the `tourneyapp` user (see *Setting up MySQL*).
-2. **The `reset.sql` data.** The tests expect exact match: **mina owns reservation 1, room 1 has reservations, and the accounts are mina, omar and admin.**
-3. **An `.env` file** in the project root with `DB_PASSWORD`, `JWT_SECRET` and `CORS_ORIGINS` (see `.env.example`).
+It swaps in:
 
-Each API test is `@Transactional` and rolled back, so running the tests does not change the data.
-`ReservationServiceTest` does not use Spring or the database, so it needs no ceremony.
+1. **An in-memory H2 database** (in MySQL mode) instead of MySQL. It's built from the project's own `reset.sql` at startup. Hibernate still validates the entities against those tables.
+2. **A fixed JWT signing key** that's used in tests.
+
+Each API test is `@Transactional` and rolled back, so `reset.sql` is sampled on each test.
+`ReservationServiceTest` does not use Spring or a database at all.
 
 ### Running
 

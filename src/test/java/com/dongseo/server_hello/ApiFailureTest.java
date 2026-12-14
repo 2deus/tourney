@@ -12,13 +12,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-// for the whole app (security, controllers, ApiExceptionHandler, mysql, etc.) through MockMvc
-// @Transactional rolls every test back, so the database ends up unchanged
+// for the whole app (security, controllers, ApiExceptionHandler, JPA, etc.) through MockMvc.
+// the "test" profile swaps MySQL for an in-memory H2 filled from reset.sql (application-test.properties).
+// @Transactional rolls every test back, so each test starts from the reset.sql data
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("test")
 @Transactional
 class ApiFailureTest {
 
