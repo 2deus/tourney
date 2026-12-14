@@ -1,5 +1,6 @@
 package com.dongseo.server_hello.signup;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +41,7 @@ public class SignupController {
     }
 
     // C2 (anyone): an event's entries, in the order they were made
+    @SecurityRequirements()     // public: no padlock in Swagger
     @GetMapping("/api/event/{eventId}/entry")
     public List<SignupResponse> listForEvent(@PathVariable Long eventId) {
         return signupService.listForEvent(eventId).stream()

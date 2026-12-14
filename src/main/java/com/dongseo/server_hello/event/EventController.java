@@ -1,5 +1,6 @@
 package com.dongseo.server_hello.event;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +38,7 @@ public class EventController {
     }
 
     // P2 (anyone): every event, or only one game's with ?game=cs1.6 (case is ignored)
+    @SecurityRequirements()     // public: no padlock in Swagger
     @GetMapping
     public List<EventResponse> list(@RequestParam(required = false) String game) {
         return eventService.list(game).stream()
@@ -45,6 +47,7 @@ public class EventController {
     }
 
     // P3 (anyone)
+    @SecurityRequirements()     // public: no padlock in Swagger
     @GetMapping("/{id}")
     public EventResponse get(@PathVariable Long id) {
         return EventResponse.from(eventService.get(id));

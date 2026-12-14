@@ -1,5 +1,6 @@
 package com.dongseo.server_hello.account;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +13,7 @@ public class AppUserController {
     private final AppUserService appUserService;
     public AppUserController(AppUserService appUserService) { this.appUserService = appUserService; }
 
+    @SecurityRequirements()     // public: no padlock in Swagger
     @PostMapping("/api/auth/signup")
     @ResponseStatus(HttpStatus.CREATED)
     public AppUserResponse signup(@Valid @RequestBody RegisterRequest req) {
@@ -19,6 +21,7 @@ public class AppUserController {
                 appUserService.signup(req.username(), req.password()));
     }
 
+    @SecurityRequirements()     // public: no padlock in Swagger
     @PostMapping("/api/auth/login")
     public TokenResponse login(@Valid @RequestBody LoginRequest req) {
         return appUserService.login(req.username(), req.password());

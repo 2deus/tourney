@@ -76,6 +76,33 @@ All 13 endpoints work. A missing token gives 401 and a `USER` token on an admin 
   entry to another event, so it never takes a spot and rule A does not apply.
 - **C6** (owner or `ADMIN`) answers 204 and gives the spot back to the event.
 
+### Who gets what
+
+Every endpoint called with no token, as `loop` (`USER`) and as `admin`, on the sample data (checked against the running app):
+
+| #  | Request                    | No token | `loop` | `admin` |
+|----|----------------------------|----------|--------|---------|
+| A1 | POST /api/auth/signup      | 201      | 201    | 201     |
+| A2 | POST /api/auth/login       | 200      | 200    | 200     |
+| P1 | POST /api/event            | 401      | 403    | 201     |
+| P2 | GET /api/event?game=cs1.6  | 200      | 200    | 200     |
+| P3 | GET /api/event/1           | 200      | 200    | 200     |
+| P4 | PUT /api/event/3           | 401      | 403    | 200     |
+| P5 | DELETE /api/event/{new}    | 401      | 403    | 204     |
+| C1 | POST /api/event/3/entry    | 401      | 201    | 201     |
+| C2 | GET /api/event/1/entry     | 200      | 200    | 200     |
+| C3 | GET /api/entry/mine        | 401      | 200    | 200     |
+| C4 | GET /api/entry/1 (loop's)  | 401      | 200    | 200     |
+| C5 | PUT /api/entry/1 (loop's)  | 401      | 200    | 403     |
+| C6 | DELETE /api/entry/{own}    | 401      | 204    | 204     |
+
+`back` on loop's entry gets 403 for C4, C5 and C6 (rule C).
+
+### Swagger
+
+`http://localhost:8080/swagger-ui.html` lists the 13 endpoints. To call the protected ones (marked with a padlock):
+log in with A2, copy `accessToken`, press **Authorize** and paste it (without `Bearer `).
+
 The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
 so it is not mixed up with `Event`.
 
