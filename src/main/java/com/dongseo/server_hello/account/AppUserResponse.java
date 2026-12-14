@@ -1,4 +1,4 @@
-package com.dongseo.server_hello.AppUser;
+package com.dongseo.server_hello.account;
 
 public record AppUserResponse(Long id, String username, String role) {
     public static AppUserResponse from(AppUser a) {

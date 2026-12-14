@@ -1,6 +1,6 @@
 package com.dongseo.server_hello.appt;
 
-import com.dongseo.server_hello.AppUser.AppUser;
+import com.dongseo.server_hello.account.AppUser;
 import com.dongseo.server_hello.demo.Demo;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

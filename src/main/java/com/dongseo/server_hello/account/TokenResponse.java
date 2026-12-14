@@ -1,3 +1,3 @@
-package com.dongseo.server_hello.AppUser;
+package com.dongseo.server_hello.account;
 
 public record TokenResponse(String accessToken, String tokenType, long expiresIn) {}

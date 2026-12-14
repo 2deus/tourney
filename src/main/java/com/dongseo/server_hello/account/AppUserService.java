@@ -1,6 +1,6 @@
-package com.dongseo.server_hello.AppUser;
+package com.dongseo.server_hello.account;
 
-import com.dongseo.server_hello.Exception.ConflictException;
+import com.dongseo.server_hello.error.ConflictException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;

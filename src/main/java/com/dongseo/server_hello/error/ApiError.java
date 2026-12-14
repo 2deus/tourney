@@ -1,4 +1,4 @@
-package com.dongseo.server_hello.Exception;
+package com.dongseo.server_hello.error;
 
 import org.springframework.http.HttpStatus;
 

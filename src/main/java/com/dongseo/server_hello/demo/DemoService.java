@@ -1,7 +1,7 @@
 package com.dongseo.server_hello.demo;
 
-import com.dongseo.server_hello.Exception.ConflictException;
-import com.dongseo.server_hello.Exception.NotFoundException;
+import com.dongseo.server_hello.error.ConflictException;
+import com.dongseo.server_hello.error.NotFoundException;
 import com.dongseo.server_hello.appt.AppointmentRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

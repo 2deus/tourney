@@ -1,4 +1,4 @@
-package com.dongseo.server_hello.Exception;
+package com.dongseo.server_hello.error;
 
 public class NotFoundException extends RuntimeException {
     public NotFoundException(String message) { super(message); }

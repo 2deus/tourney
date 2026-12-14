@@ -1,4 +1,4 @@
-package com.dongseo.server_hello.AppUser;
+package com.dongseo.server_hello.account;
 
 import jakarta.persistence.*;
 

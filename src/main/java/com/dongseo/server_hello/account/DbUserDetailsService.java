@@ -1,7 +1,5 @@
-package com.dongseo.server_hello.DbUser;
+package com.dongseo.server_hello.account;
 
-import com.dongseo.server_hello.AppUser.AppUser;
-import com.dongseo.server_hello.AppUser.AppUserRepository;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

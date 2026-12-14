@@ -11,12 +11,12 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.dongseo.server_hello.AppUser.AppUser;
-import com.dongseo.server_hello.AppUser.AppUserRepository;
-import com.dongseo.server_hello.Exception.BadRequestException;
-import com.dongseo.server_hello.Exception.ConflictException;
-import com.dongseo.server_hello.Exception.ForbiddenException;
-import com.dongseo.server_hello.Exception.NotFoundException;
+import com.dongseo.server_hello.account.AppUser;
+import com.dongseo.server_hello.account.AppUserRepository;
+import com.dongseo.server_hello.error.BadRequestException;
+import com.dongseo.server_hello.error.ConflictException;
+import com.dongseo.server_hello.error.ForbiddenException;
+import com.dongseo.server_hello.error.NotFoundException;
 import com.dongseo.server_hello.demo.Demo;
 import com.dongseo.server_hello.demo.DemoRepository;
 
