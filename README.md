@@ -208,6 +208,8 @@ source /path/to/root/of/project/reset.sql;
 | `AuthApiTest`                 | API test (MockMvc)           | A1, A2 and tokens: 201, 409, 400, and 401 for no token, a bad token or HTTP Basic                |
 | `EventApiTest`                | API test (MockMvc)           | P1–P5 and rule D: status code and `ApiError` message for 200, 201, 204, 400, 403, 404, 409       |
 | `SignupApiTest`               | API test (MockMvc)           | C1–C6 with rules A (409), B (400) and C (403), and that spots are taken and given back correctly |
+| `EventServiceTest`            | Unit test (Mockito)          | `EventService` alone: P5 with entries → 409 and nothing deleted, P4's team guard, P2's filter    |
+| `SignupServiceTest`           | Unit test (Mockito)          | `SignupService` alone: rules A, B and C, the owner comes from the token, spots taken and freed   |
 | `ServerHelloApplicationTests` | Native test                  | The application context starts                                                                   |
 
 ### Before running
@@ -221,6 +223,12 @@ It swaps in:
 2. **A fixed JWT signing key** that's used in tests.
 
 Each API test is `@Transactional` and rolled back, so `reset.sql` is sampled on each test.
+
+The two service tests need none of this: they start no Spring and no database. Mockito fakes the repositories, so each test
+decides what the "database" returns and checks what the service saved, changed or refused. `build.gradle` loads Mockito as a
+Java agent for the test JVM, as Mockito's documentation asks.
+
+Only the service tests: `.\gradlew.bat test --tests "*ServiceTest"`.
 
 ### Running
 
