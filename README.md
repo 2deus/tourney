@@ -255,6 +255,20 @@ From the project root:
 All tests must pass. Report is stored at `build/reports/tests/test/index.html`.
 
 
+## Client
+
+`client/` is one HTML page with plain JavaScript (`index.html`, `app.js`, no libraries). It does the five things of R10:
+
+1. **Log in** (A2). The token is kept in `sessionStorage` (until the tab closes) and sent as `Authorization: Bearer` on every call.
+2. **Events** (P2), loaded when the page opens; an optional game filter.
+3. **Enter an event** (C1): pick an event, type a team if it has teams.
+4. **My entries** (C3).
+5. **Refusals**: every failed call shows the status and the server's `ApiError` message (and each `fieldErrors` line) in the box at the top,
+   for example `409 Conflict: no more spots left in the tournament` when entering Duel Night.
+
+To open it from another origin, serve `client/` (for example `python -m http.server 5500 --directory client`) and start the
+server with that origin allowed: `CORS_ORIGINS=http://localhost:5500`. The page then calls `http://localhost:8080`.
+
 ## Dependencies
 
 ---
