@@ -14,7 +14,7 @@ public class AppUserController {
 
     @PostMapping("/api/auth/signup")
     @ResponseStatus(HttpStatus.CREATED)
-    public AppUserResponse signup(@Valid @RequestBody SignUpRequest req) {
+    public AppUserResponse signup(@Valid @RequestBody RegisterRequest req) {
         return AppUserResponse.from(
                 appUserService.signup(req.username(), req.password()));
     }
