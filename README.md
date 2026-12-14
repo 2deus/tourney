@@ -72,7 +72,13 @@ Gradle itself is not needed: the project's wrapper (`gradlew`, `gradlew.bat`) do
 
 Before running the project, you must set up the database.
 
-After having logged in as root:
+Logged in to MySQL as root, run `setup.sql` from the project root. It holds the three steps below
+(with `IF NOT EXISTS`, so running it twice is harmless):
+```mysql
+source /path/to/root/of/project/setup.sql;
+```
+
+Or type them yourself, after having logged in as root:
 1. Create the database:
 ```mysql
 CREATE DATABASE tourneydb;
