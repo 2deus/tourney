@@ -1,136 +1,15 @@
-package com.dongseo.server_hello;
+package com.dongseo.server_hello.event;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-
-import com.jayway.jsonpath.JsonPath;
+import com.dongseo.server_hello.ApiTestBase;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 
-// for the whole app (security, controllers, ApiExceptionHandler, JPA, etc.) through MockMvc.
-// the "test" profile swaps MySQL for an in-memory H2 filled from reset.sql (application-test.properties).
-// @Transactional rolls every test back, so each test starts from the reset.sql data.
-//
-// the event and entry endpoints have no controllers yet (Phase C), but security answers before a
-// controller is ever looked up, so 401 and 403 can already be tested on their URLs
-@SpringBootTest
-@AutoConfigureMockMvc
-@ActiveProfiles("test")
-@Transactional
-class ApiFailureTest {
-
-    @Autowired
-    private MockMvc mvc;
-
-    // logs in through A2 like a real client and returns the header to send.
-    // class passwords: name + 1234
-    private String bearer(String username) throws Exception {
-        String body = mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "username": "%s", "password": "%s1234" }
-                                """.formatted(username, username)))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        return "Bearer " + JsonPath.read(body, "$.accessToken");
-    }
-
-    // ---------- A1: sign up ----------
-
-    @Test
-    void signupIs201() throws Exception {                       // A1: success
-        mvc.perform(post("/api/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "username": "newplayer", "password": "longenough1" }
-                                """))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.username").value("newplayer"))
-                .andExpect(jsonPath("$.role").value("USER"))
-                .andExpect(jsonPath("$.passwordHash").doesNotExist());   // never send the hash back
-    }
-
-    @Test
-    void takenUsernameIs409() throws Exception {                // A1: 409
-        mvc.perform(post("/api/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "username": "loop", "password": "longenough1" }
-                                """))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("username loop is taken"));
-    }
-
-    @Test
-    void invalidSignupIs400() throws Exception {                // R7 #7: validation fails -> 400
-        mvc.perform(post("/api/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "username": "Loop!", "password": "longenough1" }
-                                """))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("request has invalid fields"))
-                .andExpect(jsonPath("$.fieldErrors[0].field").value("username"))
-                .andExpect(jsonPath("$.fieldErrors[0].message").value("username must be 3 to 20 lowercase letters or digits"));
-    }
-
-    // ---------- A2: log in ----------
-
-    @Test
-    void wrongPasswordIs401() throws Exception {                // A2: 401
-        mvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                { "username": "loop", "password": "wrongpass" }
-                                """))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("wrong username or password"));
-    }
-
-    @Test
-    void everySampleAccountCanLogIn() throws Exception {        // the BCrypt hashes in reset.sql match <name>1234
-        for (String username : new String[] { "admin", "loop", "back", "127" }) {
-            bearer(username);                                   // fails unless A2 answers 200
-        }
-    }
-
-    // ---------- 401: no login, bad token, HTTP Basic ----------
-
-    @Test
-    void noLoginIs401() throws Exception {                      // R7 #5: no token (P5 without a login)
-        mvc.perform(delete("/api/event/1"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("login required"));
-    }
-
-    @Test
-    void badTokenIs401() throws Exception {                     // a token we did not sign, or one that expired
-        mvc.perform(get("/api/entry/mine")
-                        .header("Authorization", "Bearer not.a.token"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("token is invalid or expired"));
-    }
-
-    @Test
-    void basicLoginIsNoLongerAccepted() throws Exception {      // correct password, but HTTP Basic is gone
-        String basic = "Basic " + Base64.getEncoder()
-                .encodeToString("loop:loop1234".getBytes(StandardCharsets.UTF_8));
-
-        mvc.perform(get("/api/entry/mine")
-                        .header("Authorization", basic))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("login required"));
-    }
+// P1-P5 (events) and rule D (only ADMIN changes events). Setup (H2 + reset.sql, rollback, bearer()) is in ApiTestBase
+class EventApiTest extends ApiTestBase {
 
     // ---------- 403: rule D ----------
 
@@ -152,7 +31,17 @@ class ApiFailureTest {
                 .andExpect(jsonPath("$.message").value("admin role required"));
     }
 
-    // ---------- P1, P2, P3: events ----------
+    @Test
+    void userReplacingEventIs403() throws Exception {           // rule D on P4
+        mvc.perform(put("/api/event/3")
+                        .header("Authorization", bearer("loop"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(AIM_ARENA_RENAMED))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("admin role required"));
+    }
+
+    // ---------- P1, P2, P3 ----------
 
     @Test
     void adminCreatingEventIs201() throws Exception {           // P1: the same kind of request, as admin
@@ -171,7 +60,7 @@ class ApiFailureTest {
     }
 
     @Test
-    void invalidEventIs400() throws Exception {                 // P1: validation, one entry per broken field
+    void invalidEventIs400() throws Exception {                 // R7 #7: P1 validation, one entry per broken field
         mvc.perform(post("/api/event")
                         .header("Authorization", bearer("admin"))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -226,7 +115,7 @@ class ApiFailureTest {
                 .andExpect(jsonPath("$.message").value("event 99 not found"));
     }
 
-    // ---------- P4, P5: change and delete events ----------
+    // ---------- P4, P5: change and delete ----------
 
     // a valid P4 body for event 3 (Aim Arena, no teams): renamed, with more spots
     private static final String AIM_ARENA_RENAMED = """
@@ -246,16 +135,6 @@ class ApiFailureTest {
 
         mvc.perform(get("/api/event/3"))                        // and P3 sees the change
                 .andExpect(jsonPath("$.endTime").value("2027-01-09T18:00:00"));
-    }
-
-    @Test
-    void userReplacingEventIs403() throws Exception {           // rule D on P4
-        mvc.perform(put("/api/event/3")
-                        .header("Authorization", bearer("loop"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(AIM_ARENA_RENAMED))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("admin role required"));
     }
 
     @Test
