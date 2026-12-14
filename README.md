@@ -40,7 +40,7 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 ## Endpoint table
 
 ---
-A1, A2 and P1–P5 work. C1–C6 are still being built: until their code exists they answer 404,
+A1, A2, P1–P5 and C1 work. C2–C6 are still being built: until their code exists they answer 404,
 but security already applies, so a missing token gives 401 and a `USER` token on an admin endpoint gives 403.
 
 | #  | Method | Path                     | Login           | Purpose                                      |
@@ -67,6 +67,9 @@ but security already applies, so a missing token gives 401 and a `USER` token on
 - **P4** replaces every field (same validation as P1) and answers 200. While an event has entries its teams cannot change,
   since each entry picked one of them: 409 `event {id} has entries, so its teams cannot change`.
 - **P5** answers 204, or 409 `event {id} still has entries` while anyone is entered.
+- **C1** answers 201 with the entry and `Location: /api/entry/{id}`, and takes one spot. The owner is always the logged-in
+  account, never something in the body. The body `{ "association": "navi" }` is optional for an event without teams.
+  Team names match regardless of case (`NAVI` is stored as `navi`). Rule B is checked before rule A.
 
 The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
 so it is not mixed up with `Event`.
@@ -170,12 +173,14 @@ source /path/to/root/of/project/reset.sql;
 ---
 | Class                         | Kind                         | What it checks                                                                                   |
 |-------------------------------|------------------------------|--------------------------------------------------------------------------------------------------|
-| `ApiFailureTest`              | API test (MockMvc)           | The whole app: status code and `ApiError` message for sign-up, login, 401, 403 and P1–P5         |
+| `AuthApiTest`                 | API test (MockMvc)           | A1, A2 and tokens: 201, 409, 400, and 401 for no token, a bad token or HTTP Basic                |
+| `EventApiTest`                | API test (MockMvc)           | P1–P5 and rule D: status code and `ApiError` message for 200, 201, 204, 400, 403, 404, 409       |
+| `SignupApiTest`               | API test (MockMvc)           | C1 with rules A (409) and B (400): status, message, and that a refused sign-up takes no spot     |
 | `ServerHelloApplicationTests` | Native test                  | The application context starts                                                                   |
 
 ### Before running
 
-`ApiFailureTest` and `ServerHelloApplicationTests` run with the `test` profile (`@ActiveProfiles("test")`), which reads
+The API tests (through their shared `ApiTestBase`) and `ServerHelloApplicationTests` run with the `test` profile (`@ActiveProfiles("test")`), which reads
 `src/test/resources/application-test.properties` on top of the normal settings.
 
 It swaps in:

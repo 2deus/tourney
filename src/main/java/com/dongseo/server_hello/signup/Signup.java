@@ -10,6 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import static jakarta.persistence.FetchType.LAZY;
 import static jakarta.persistence.GenerationType.IDENTITY;
@@ -43,7 +44,9 @@ public class Signup {
         this.playingIn   = playingIn;
         this.owner       = owner;
         this.association = association;
-        this.createdAt   = LocalDateTime.now();
+        // whole seconds: the DATETIME column keeps no fractions (MySQL would round them),
+        // so C1's response shows exactly what C3/C4 will read back later
+        this.createdAt   = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
     }
 
     // rule C: compares usernames, which come from the token's "sub" claim

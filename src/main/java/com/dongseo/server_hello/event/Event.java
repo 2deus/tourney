@@ -53,9 +53,13 @@ public class Event {
 
     public boolean hasTeams() { return teamA != null; }
 
-    // rule B: does the sign-up's association name one of this event's two teams?
-    public boolean isTeam(String association) {
-        return association != null && (association.equals(teamA) || association.equals(teamB));
+    // rule B: which of this event's two teams does the association name? null if neither.
+    // case is ignored ("NAVI" picks "navi"), like MySQL's own comparisons, and the event's spelling is returned
+    public String teamMatching(String association) {
+        if (association == null || teamA == null) return null;
+        if (association.equalsIgnoreCase(teamA)) return teamA;
+        if (association.equalsIgnoreCase(teamB)) return teamB;
+        return null;
     }
 
     public Long          getId()        { return id; }
