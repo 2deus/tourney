@@ -266,8 +266,13 @@ All tests must pass. Report is stored at `build/reports/tests/test/index.html`.
 5. **Refusals**: every failed call shows the status and the server's `ApiError` message (and each `fieldErrors` line) in the box at the top,
    for example `409 Conflict: no more spots left in the tournament` when entering Duel Night.
 
-To open it from another origin, serve `client/` (for example `python -m http.server 5500 --directory client`) and start the
-server with that origin allowed: `CORS_ORIGINS=http://localhost:5500`. The page then calls `http://localhost:8080`.
+**Opening it:** start the server (see How to run) and go to `http://localhost:8080/`. At build time Gradle copies `client/` into
+the jar's `static/` folder (`processResources` in `build.gradle`), so the server itself serves the page, from `bootRun` and from
+`java -jar` alike. Page and API share one origin, so the browser needs no CORS. Only `/`, `/index.html` and `/app.js` are public
+(`SecurityConfig`); everything under `/api` keeps its own rules.
+
+To open the page from somewhere else instead (another port, for example `python -m http.server 5500 --directory client`), start
+the server with that origin allowed: `CORS_ORIGINS=http://localhost:5500`. The page then calls `http://localhost:8080`.
 
 ## Dependencies
 

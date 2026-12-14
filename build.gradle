@@ -41,6 +41,12 @@ dependencies {
 	mockitoAgent('org.mockito:mockito-core') { transitive = false }
 }
 
+// F2: the page in client/ is copied into the jar's static/ folder, so Spring serves it at http://localhost:8080/.
+// Same origin as the API, so the browser needs no CORS. The source stays in client/, where the brief asks for it
+tasks.named('processResources') {
+	from('client') { into 'static' }
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 	jvmArgs += ["-javaagent:${configurations.mockitoAgent.asPath}", "-Xshare:off"]   // -Xshare:off: hides the JVM notice an agent causes
