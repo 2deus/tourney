@@ -64,10 +64,10 @@ class ApiFailureTest {
         mvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "username": "mina", "password": "longenough1" }
+                                { "username": "loop", "password": "longenough1" }
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("username mina is taken"));
+                .andExpect(jsonPath("$.message").value("username loop is taken"));
     }
 
     @Test
@@ -75,7 +75,7 @@ class ApiFailureTest {
         mvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "username": "Mina!", "password": "longenough1" }
+                                { "username": "Loop!", "password": "longenough1" }
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("request has invalid fields"))
@@ -90,10 +90,17 @@ class ApiFailureTest {
         mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "username": "mina", "password": "wrongpass" }
+                                { "username": "loop", "password": "wrongpass" }
                                 """))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("wrong username or password"));
+    }
+
+    @Test
+    void everySampleAccountCanLogIn() throws Exception {        // the BCrypt hashes in reset.sql match <name>1234
+        for (String username : new String[] { "admin", "loop", "back", "127" }) {
+            bearer(username);                                   // fails unless A2 answers 200
+        }
     }
 
     // ---------- 401: no login, bad token, HTTP Basic ----------
@@ -116,7 +123,7 @@ class ApiFailureTest {
     @Test
     void basicLoginIsNoLongerAccepted() throws Exception {      // correct password, but HTTP Basic is gone
         String basic = "Basic " + Base64.getEncoder()
-                .encodeToString("mina:mina1234".getBytes(StandardCharsets.UTF_8));
+                .encodeToString("loop:loop1234".getBytes(StandardCharsets.UTF_8));
 
         mvc.perform(get("/api/entry/mine")
                         .header("Authorization", basic))
@@ -129,7 +136,7 @@ class ApiFailureTest {
     @Test
     void userCreatingEventIs403() throws Exception {            // R7 #4: rule D on P1
         mvc.perform(post("/api/event")
-                        .header("Authorization", bearer("mina"))
+                        .header("Authorization", bearer("loop"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isForbidden())
@@ -139,7 +146,7 @@ class ApiFailureTest {
     @Test
     void userDeletingEventIs403() throws Exception {            // rule D on P5
         mvc.perform(delete("/api/event/1")
-                        .header("Authorization", bearer("omar")))
+                        .header("Authorization", bearer("back")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("admin role required"));
     }

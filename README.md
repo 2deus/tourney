@@ -109,6 +109,26 @@ This project uses [MySQL](https://www.mysql.com/) to store surviving data.
 
 Neither foreign key cascades: an event that still has sign-ups cannot be deleted (P5 answers 409).
 
+### Sample data
+
+`reset.sql` inserts this data. The ids are always the same, because the tables are dropped and recreated each time.
+
+| Account | Role    | Password    | Owns                    |
+|---------|---------|-------------|-------------------------|
+| `admin` | `ADMIN` | `admin1234` | nothing                 |
+| `loop`  | `USER`  | `loop1234`  | sign-ups 1, 2, 3        |
+| `back`  | `USER`  | `back1234`  | sign-ups 4, 5, 6        |
+| `127`   | `USER`  | `1271234`   | nothing                 |
+
+| Event | Name       | Game     | Teams              | Spots left | Shows                                        |
+|-------|------------|----------|--------------------|------------|----------------------------------------------|
+| 1     | Winter Cup | CS1.6    | `navi`, `vitality` | 8 of 10    | Rule B: `faze` gets 400; P5 on it gets 409   |
+| 2     | Duel Night | Tekken 8 | none               | 0 of 2     | Rule A: the next sign-up gets 409            |
+| 3     | Aim Arena  | CS1.6    | none               | 304 of 32  | Rule B: any association gets 400             |
+
+Each event has one sign-up from `loop` and one from `back`. Rule C: `back` changing sign-up 1 (loop's) gets 403.
+Rule D: `loop` creating an event gets 403. `GET /api/event?game=cs2` returns events 1 and 3.
+
 ## Setting up MySQL
 
 ---
