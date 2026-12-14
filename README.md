@@ -30,12 +30,12 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 
 | Rule | What                                                                      | Status | Where it is checked |
 |------|---------------------------------------------------------------------------|--------|---------------------|
-| A    | An entry needs a free spot: `spotsLeft` must be above 0                   | 409    | `EntryService`      |
-| B    | An entry's `association` must be `teamA` or `teamB` of its event          | 400    | `EntryService`      |
-| C    | Only the owner reads, changes or deletes an entry (`ADMIN` may read/delete) | 403  | `EntryService`      |
+| A    | A sign-up needs a free spot: `spotsLeft` must be above 0                  | 409    | `SignupService`     |
+| B    | A sign-up's `association` must be `teamA` or `teamB` of its event         | 400    | `SignupService`     |
+| C    | Only the owner reads, changes or deletes a sign-up (`ADMIN` may read/delete) | 403 | `SignupService`     |
 | D    | Only `ADMIN` creates, changes or deletes events                           | 403    | `SecurityConfig`    |
 
-`SecurityConfig` can only see the method, the URL and the role. Ownership (rule C) needs the entry row, so the service loads it first (404 if missing), then compares the owner (403 if it belongs to someone else).
+`SecurityConfig` can only see the method, the URL and the role. Ownership (rule C) needs the sign-up row, so the service loads it first (404 if missing), then compares the owner (403 if it belongs to someone else).
 
 ## Endpoint table
 
@@ -59,11 +59,14 @@ but security already applies: a missing token gives 401 and a `USER` token on an
 | C5 | PUT    | /api/entry/{id}          | owner           | Change an entry's association (rule B)       |
 | C6 | DELETE | /api/entry/{id}          | owner or admin  | Leave an event (gives the spot back)         |
 
+The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
+so it is not mixed up with `Event`.
+
 ## Database
 
 This project uses [MySQL](https://www.mysql.com/) to store surviving data.
 
-`reset.sql` builds the tables and fills them with data. The `entry` table is added next.
+`reset.sql` builds the three tables and fills them with data.
 
 ### Table `app_user`
 
@@ -86,6 +89,25 @@ This project uses [MySQL](https://www.mysql.com/) to store surviving data.
 | `team_b`     | VARCHAR(50)  | NULL                                                 |
 | `start_time` | DATETIME     | NOT NULL, CHECK `start_time < end_time`              |
 | `end_time`   | DATETIME     | NOT NULL                                             |
+
+### Table `signup`
+
+| Column        | Type        | Constraints                                     |
+|---------------|-------------|-------------------------------------------------|
+| `id`          | BIGINT      | Primary key, auto-generated                     |
+| `event_id`    | BIGINT      | NOT NULL, foreign key to `event(id)`            |
+| `owner_id`    | BIGINT      | NOT NULL, foreign key to `app_user(id)`         |
+| `created_at`  | DATETIME    | NOT NULL, set by the server                     |
+| `association` | VARCHAR(50) | NULL; the team played for (rule B)              |
+
+### Relationships
+
+| Parent table | Child table | Join column                          | Cardinality                          |
+|--------------|-------------|--------------------------------------|--------------------------------------|
+| `event`      | `signup`    | `signup.event_id` = `event.id`       | One event has many sign-ups (1 : N)  |
+| `app_user`   | `signup`    | `signup.owner_id` = `app_user.id`    | One account owns many sign-ups (1 : N)|
+
+Neither foreign key cascades: an event that still has sign-ups cannot be deleted (P5 answers 409).
 
 ## Setting up MySQL
 

@@ -5,6 +5,7 @@
 -- children before parents: a table can only be dropped once nothing points at it
 DROP TABLE IF EXISTS appointment;   -- left over from the room example; removed from this file in B3
 DROP TABLE IF EXISTS demo;          -- left over from the room example; removed from this file in B3
+DROP TABLE IF EXISTS signup;
 DROP TABLE IF EXISTS event;
 DROP TABLE IF EXISTS app_user;
 
@@ -32,6 +33,19 @@ CREATE TABLE event (
     CONSTRAINT chk_event_times CHECK (start_time < end_time),
     CONSTRAINT chk_event_teams CHECK ((team_a IS NULL AND team_b IS NULL)  -- no teams, or two different ones
                                    OR (team_a IS NOT NULL AND team_b IS NOT NULL AND team_a <> team_b))
+);
+
+-- the child: one player's place in one event (the API calls it an "entry": /api/entry).
+-- Both foreign keys have no ON DELETE CASCADE: an event with sign-ups cannot be deleted
+-- (P5 answers 409), and neither can an account with sign-ups
+CREATE TABLE signup (
+    id           BIGINT       AUTO_INCREMENT PRIMARY KEY,
+    event_id     BIGINT       NOT NULL,
+    owner_id     BIGINT       NOT NULL,
+    created_at   DATETIME     NOT NULL,
+    association  VARCHAR(50)  NULL,
+    CONSTRAINT fk_signup_event FOREIGN KEY (event_id) REFERENCES event (id),
+    CONSTRAINT fk_signup_owner FOREIGN KEY (owner_id) REFERENCES app_user (id)
 );
 
 -- Three accounts (id 1, 2, 3). Passwords (for class only): mina1234, omar1234, admin1234.

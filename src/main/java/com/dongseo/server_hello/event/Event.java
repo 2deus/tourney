@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 import static jakarta.persistence.GenerationType.IDENTITY;
 
-// the parent: a tournament an admin manages. Players enter it by creating an Entry (the child)
+// the parent: a tournament an admin manages. Players enter it by creating a Signup (the child)
 @Entity
 @Table(name = "event")
 public class Event {
@@ -53,7 +53,7 @@ public class Event {
 
     public boolean hasTeams() { return teamA != null; }
 
-    // rule B: does the entry's association name one of this event's two teams?
+    // rule B: does the sign-up's association name one of this event's two teams?
     public boolean isTeam(String association) {
         return association != null && (association.equals(teamA) || association.equals(teamB));
     }
