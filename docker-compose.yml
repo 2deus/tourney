@@ -1,0 +1,38 @@
+# MySQL and the app together: docker compose up --build   (then http://localhost:8080/)
+# ${...} values are read from .env next to this file, the same .env as for bootRun (see README, Setup step 2).
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: tourneydb
+      MYSQL_USER: tourneyapp
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"       # root is not needed: the app uses tourneyapp
+    volumes:
+      # runs once, when the data volume is new: the tables and the sample data, inside MYSQL_DATABASE
+      - ./reset.sql:/docker-entrypoint-initdb.d/reset.sql:ro
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      # over TCP on purpose: while reset.sql runs, MySQL listens only on its socket, so this fails until it is done
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    # no ports: only the app talks to it, inside the compose network (and a local MySQL may already use 3306)
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy            # start only once the tables and the sample data are there
+    environment:
+      DB_URL: jdbc:mysql://db:3306/tourneydb  # "db" is the service above, not localhost
+      DB_USER: tourneyapp
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+    ports:
+      - "8080:8080"
+
+volumes:
+  dbdata:

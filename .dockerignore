@@ -1,0 +1,8 @@
+# what `docker compose build` never sends to Docker. Above all .env: secrets must not end up inside the image
+.env
+.git
+.gradle
+build
+ins
+.idea
+*.iml
