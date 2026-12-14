@@ -107,22 +107,22 @@ Before running the project, you must set up the database.
 After having logged in as root:
 1. Create the database:
 ```mysql
-CREATE DATABASE demodb;
+CREATE DATABASE tourneydb;
 ```
 2. Create the user (exactly as defined in application.properties):
 ```mysql
-CREATE USER 'demoapp'@'localhost' IDENTIFIED BY 'demoapp1234';
+CREATE USER 'tourneyapp'@'localhost' IDENTIFIED BY 'tourneyapp1234';
 ```
 3. Grant all privileges to this database for that user:
 ```mysql
-GRANT ALL PRIVILEGES ON demodb.* TO 'demoapp'@'localhost';
+GRANT ALL PRIVILEGES ON tourneydb.* TO 'tourneyapp'@'localhost';
 FLUSH PRIVILEGES;
 ```
 *NOTE: linux users might experience unexpected behavior when using `localhost` to loopback instead of 127.0.0.1*
 
 4. Run `reset.sql`:
 ```mysql
-use demodb;
+use tourneydb;
 source /path/to/root/of/project/reset.sql;
 ```
 
@@ -154,7 +154,7 @@ The select loads the existing room by id (findById), and the update then writes 
 
 `ApiFailureTest` & `ServerHelloApplicationTests` need:
 
-1. **MySQL running**, with the `demodb` database and the `demoapp` user (see *Setting up MySQL*).
+1. **MySQL running**, with the `tourneydb` database and the `tourneyapp` user (see *Setting up MySQL*).
 2. **The `reset.sql` data.** The tests expect exact match: **mina owns reservation 1, room 1 has reservations, and the accounts are mina, omar and admin.**
 3. **An `.env` file** in the project root with `DB_PASSWORD`, `JWT_SECRET` and `CORS_ORIGINS` (see `.env.example`).
 

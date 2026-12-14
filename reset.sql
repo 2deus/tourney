@@ -1,4 +1,4 @@
--- Back to the starting state: 3 rooms, 5 reservations, 3 accounts. Run inside demodb (USE demodb;).
+-- Back to the starting state: 3 rooms, 5 reservations, 3 accounts. Run inside tourneydb (USE tourneydb;).
 DROP TABLE IF EXISTS appointment;
 DROP TABLE IF EXISTS app_user;
 DROP TABLE IF EXISTS demo;
