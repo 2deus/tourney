@@ -239,6 +239,10 @@ docker compose up --build
 The first build takes a minute or two. The app starts once MySQL has loaded the sample data; `Ctrl+C` stops both.
 `docker compose up --build -d` runs them in the background instead, and `docker compose down` stops them.
 
+Always start it with `docker compose`, from the project root. The `tourney-app` image alone (`docker run`, or the Run button
+in Docker Desktop) has no database and none of the `.env` settings: it looks for MySQL on its own `localhost`, finds none, and stops
+with `Communications link failure` and `Unable to determine Dialect without JDBC metadata`.
+
 To go back to the sample data while it runs (like running `reset.sql`):
 
 #### Windows (PowerShell)
