@@ -1,7 +1,7 @@
 # Dongseo University Spring Boot Demo
 
 ---
-This API is for creating, reading, updating, and deleting an array of rooms in the university and managing their reservations.
+This API is for managing local game tournaments. Players enlist themselves. Organizer creates events.
 
 Claude Opus 5.5 was used for Java questions and consulting. Code is written by hand.
 
@@ -12,12 +12,19 @@ Accounts live in `app_user` table. Passwords are stored as BCrypt hashes. 2 role
 
 ### Logging in
 
-There are 2 ways to authenticate:
+Logging in works only with a JWT Bearer token.
 
-1. **HTTP Basic:** send `Authorization: Basic <base64 of username:password>` with every request.
-2. **JWT (Bearer token):** call `POST /api/auth/login` once with `{ "username": "...", "password": "..." }`. The answer contains an `accessToken`, valid for 30 minutes (`app.jwt.ttl-minutes`). Send it as `Authorization: Bearer <accessToken>` on later requests.
+1. Call `POST /api/auth/login` once with `{ "username": "...", "password": "..." }`. The response will have `accessToken` valid for 30 minutes (`app.jwt.ttl-minutes`)
+2. Send it as `Authorization: Bearer <accessToken>` on every later request that needs a login
 
 The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the username (`sub`) and the role (`role`), which Spring turns into `ROLE_USER` or `ROLE_ADMIN`.
+
+| Situation                                | Status | Message                       |
+|------------------------------------------|--------|-------------------------------|
+| No token on a request that needs one     | 401    | `login required`              |
+| Token not signed by server, or expired   | 401    | `token is invalid or expired` |
+| Wrong password on login                  | 401    | `wrong username or password`  |
+| Valid token, but not `ADMIN`             | 403    | `admin role required`         |
 
 ### Rules
 

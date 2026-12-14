@@ -66,23 +66,37 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)                              // no browser forms/cookies = no CSRF
             .sessionManagement(s -> s
                     .sessionCreationPolicy(STATELESS))                          // no session = must log in each time
+            // first match wins, so the order matters: specific rules above general ones
             .authorizeHttpRequests(auth -> auth
+                    // A1, A2, API docs, error page and the client page: open to anyone
                     .requestMatchers(POST,   "/api/auth/signup").permitAll()
                     .requestMatchers(POST,   "/api/auth/login").permitAll()
                     .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/error").permitAll()
+                    .requestMatchers(GET,    "/", "/index.html", "/app.js").permitAll()
 
-                    .requestMatchers(GET,    "/api/reservations/**").authenticated()
-                    .requestMatchers(GET,    "/api/**").permitAll()            // GET'ing the rest of /api/ is public
-            //rule D - only ADMIN creates, changes or deletes
-                    .requestMatchers(POST,   "/api/rooms").hasRole("ADMIN")
-                    .requestMatchers(PUT,    "/api/rooms/*").hasRole("ADMIN")
-                    .requestMatchers(DELETE, "/api/rooms/*").hasRole("ADMIN")
-                    .anyRequest().authenticated())                              // everything else needs a login
-            .httpBasic(b -> b.authenticationEntryPoint(entryPoint))                 // wrong Basic login = 401
-                    .oauth2ResourceServer(o -> o
-                            .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                            .authenticationEntryPoint(entryPoint)               // handle OAuth2 401
-                            .accessDeniedHandler(accessDeniedHandler))          // handle OAuth2 403
+                    // C3, C4: reading entries needs a login (who may read which one is rule C in the service)
+                    .requestMatchers(GET,    "/api/entry/**").authenticated()
+                    .requestMatchers(GET,    "/api/reservations/**").authenticated()    // TODO: remove
+
+                    // P2, P3, C2: every other read is public
+                    .requestMatchers(GET,    "/api/**").permitAll()
+
+                    // rule D: only ADMIN creates, changes or deletes events (P1, P4, P5).
+                    // "/api/event/*" is exactly one segment, so C1 (POST /api/event/{id}/entry) is not caught here
+                    .requestMatchers(POST,   "/api/event").hasRole("ADMIN")
+                    .requestMatchers(PUT,    "/api/event/*").hasRole("ADMIN")
+                    .requestMatchers(DELETE, "/api/event/*").hasRole("ADMIN")
+                    .requestMatchers(POST,   "/api/rooms").hasRole("ADMIN")             // TODO: remove
+                    .requestMatchers(PUT,    "/api/rooms/*").hasRole("ADMIN")           // TODO: remove
+                    .requestMatchers(DELETE, "/api/rooms/*").hasRole("ADMIN")           // TODO: remove
+
+                    // C1, C5, C6 and anything else: any logged-in account
+                    .anyRequest().authenticated())
+            // the only way to log in: "Authorization: Bearer <token from A2>"
+            .oauth2ResourceServer(o -> o
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                    .authenticationEntryPoint(entryPoint)                       // missing or bad token = 401
+                    .accessDeniedHandler(accessDeniedHandler))                  // valid token, wrong role = 403
             .exceptionHandling(e -> e
                     .authenticationEntryPoint(entryPoint)                       // no login = 401
                     .accessDeniedHandler(accessDeniedHandler));                 // wrong role = 403
