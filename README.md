@@ -65,6 +65,7 @@ Neither foreign key cascades: an event that still has sign-ups cannot be deleted
 
 - [Java Development Kit 21](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html)
 - [MySQL 8.4.11](https://dev.mysql.com/downloads/mysql/8.4.html)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), only for [Run](#run) OPTION 3 (then the JDK and MySQL are not needed)
 
 Gradle itself is not needed: the project's wrapper (`gradlew`, `gradlew.bat`) downloads it on first use.
 
@@ -223,6 +224,42 @@ java -jar build/libs/tourney-2.0.jar
 ```
 
 *Note: the file name follows the version in `build.gradle`; check `build/libs` after building.*
+
+---
+**OPTION 3**: MySQL and the app together, with Docker Compose:
+
+This needs only [Docker Desktop](https://www.docker.com/products/docker-desktop/) and the `.env` file from Setup step 2
+(its `DB_PASSWORD` and `JWT_SECRET`). No local MySQL, JDK or Setup steps 1 and 3: the `db` container creates the database
+and the user, and loads `reset.sql` the first time it starts. Port 8080 must be free (stop OPTION 1 or 2 first).
+
+```ps1
+docker compose up --build
+```
+
+The first build takes a minute or two. The app starts once MySQL has loaded the sample data; `Ctrl+C` stops both.
+`docker compose up --build -d` runs them in the background instead, and `docker compose down` stops them.
+
+To go back to the sample data while it runs (like running `reset.sql`):
+
+#### Windows (PowerShell)
+
+```ps1
+Get-Content reset.sql -Raw | docker compose exec -T db sh -c 'mysql -utourneyapp -p"$MYSQL_PASSWORD" tourneydb'
+```
+
+#### Linux
+
+```bash
+docker compose exec -T db sh -c 'mysql -utourneyapp -p"$MYSQL_PASSWORD" tourneydb' < reset.sql
+```
+
+(mysql warns that a password on the command line is insecure: harmless here, the password never leaves the container.)
+Or start from nothing: `docker compose down -v` deletes the database volume, and the next `docker compose up` loads
+`reset.sql` again. A plain `docker compose down` keeps the data.
+
+The files: `Dockerfile` (a JDK stage builds the jar with the Gradle wrapper; the final image holds only a Java 21 runtime and
+the jar, run as a non-root user), `docker-compose.yml` (`db` is `mysql:8.4` with a health check, `app` waits for it and gets
+`DB_URL=jdbc:mysql://db:3306/tourneydb`), `.dockerignore` (keeps `.env` and `build/` out of the image).
 
 ---
 Once it runs:
