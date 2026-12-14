@@ -4,13 +4,16 @@ import com.dongseo.server_hello.account.AppUser;
 import com.dongseo.server_hello.account.AppUserRepository;
 import com.dongseo.server_hello.error.BadRequestException;
 import com.dongseo.server_hello.error.ConflictException;
+import com.dongseo.server_hello.error.ForbiddenException;
 import com.dongseo.server_hello.error.NotFoundException;
 import com.dongseo.server_hello.event.Event;
 import com.dongseo.server_hello.event.EventRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-// rules A and B live here, not in SecurityConfig: both need the event row from the database
+import java.util.List;
+
+// rules A, B and C live here, not in SecurityConfig: each needs a row from the database
 @Service
 public class SignupService {
     private final SignupRepository signupRepository;
@@ -39,6 +42,37 @@ public class SignupService {
         }
         event.takeSpot();                                              // written on commit (dirty checking)
         return signupRepository.save(new Signup(event, owner, team));
+    }
+
+    // C2 (anyone): who entered this event. 404 for a missing event, so "no such event" and "nobody yet" differ
+    @Transactional(readOnly = true)
+    public List<Signup> listForEvent(Long eventId) {
+        if (!eventRepository.existsById(eventId)) {
+            throw new NotFoundException("event " + eventId + " not found");
+        }
+        return signupRepository.findByEventIdWithOwner(eventId);
+    }
+
+    // C3: the caller's own sign-ups; [] for an account that has none
+    @Transactional(readOnly = true)
+    public List<Signup> listMine(String username) {
+        return signupRepository.findByOwnerUsernameWithEvent(username);
+    }
+
+    // C4: 404 first, then rule C. The order matters: SecurityConfig cannot know who owns sign-up 7,
+    // so the row has to be loaded before ownership can be checked
+    @Transactional(readOnly = true)
+    public Signup find(Long id, String username, boolean admin) {
+        Signup signup = load(id);
+        if (!admin && !signup.isOwnedBy(username)) {
+            throw new ForbiddenException("entry " + id + " belongs to another user");     // rule C: 403
+        }
+        return signup;
+    }
+
+    private Signup load(Long id) {
+        return signupRepository.findByIdWithEventAndOwner(id)
+                .orElseThrow(() -> new NotFoundException("entry " + id + " not found"));
     }
 
     // rule B (C1 and C5). An event with teams needs one of them; an event without teams takes no association.

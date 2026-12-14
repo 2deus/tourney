@@ -3,12 +3,14 @@ package com.dongseo.server_hello.signup;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 
 // the URLs keep the proposal's word "entry"; in code it is a Signup
 @RestController
@@ -31,5 +33,34 @@ public class SignupController {
         return ResponseEntity
                 .created(URI.create("/api/entry/" + signup.getId()))
                 .body(SignupResponse.from(signup));
+    }
+
+    // C2 (anyone): an event's entries, in the order they were made
+    @GetMapping("/api/event/{eventId}/entry")
+    public List<SignupResponse> listForEvent(@PathVariable Long eventId) {
+        return signupService.listForEvent(eventId).stream()
+                .map(SignupResponse::from)
+                .toList();
+    }
+
+    // C3 (logged in): the caller's own entries. Mapped before /{id}, though Spring would pick the
+    // literal "mine" over the {id} pattern anyway
+    @GetMapping("/api/entry/mine")
+    public List<SignupResponse> listMine(Authentication auth) {
+        return signupService.listMine(auth.getName()).stream()
+                .map(SignupResponse::from)
+                .toList();
+    }
+
+    // C4 (owner or admin): one entry; anyone else gets 403 (rule C, checked in the service)
+    @GetMapping("/api/entry/{id}")
+    public SignupResponse get(@PathVariable Long id, Authentication auth) {
+        return SignupResponse.from(signupService.find(id, auth.getName(), isAdmin(auth)));
+    }
+
+    // the token's "role" claim became the authority ROLE_ADMIN or ROLE_USER (SecurityConfig's converter)
+    private static boolean isAdmin(Authentication auth) {
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 }

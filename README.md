@@ -40,7 +40,7 @@ The token is signed with HS256 using `JWT_SECRET` from `.env`. It carries the us
 ## Endpoint table
 
 ---
-A1, A2, P1–P5 and C1 work. C2–C6 are still being built: until their code exists they answer 404,
+A1, A2, P1–P5 and C1–C4 work. C5 and C6 are still being built: until their code exists they answer 404,
 but security already applies, so a missing token gives 401 and a `USER` token on an admin endpoint gives 403.
 
 | #  | Method | Path                     | Login           | Purpose                                      |
@@ -70,6 +70,9 @@ but security already applies, so a missing token gives 401 and a `USER` token on
 - **C1** answers 201 with the entry and `Location: /api/entry/{id}`, and takes one spot. The owner is always the logged-in
   account, never something in the body. The body `{ "association": "navi" }` is optional for an event without teams.
   Team names match regardless of case (`NAVI` is stored as `navi`). Rule B is checked before rule A.
+- **C2** lists an event's entries, oldest first (404 if the event does not exist). **C3** lists the caller's own entries (`[]` if none).
+- **C4** answers 404 for a missing entry first, then 403 `entry {id} belongs to another user` unless the caller owns it or is `ADMIN`.
+  Each entry comes back with its event's name and its owner's username, loaded in the same query.
 
 The URLs keep the proposal's word *entry*. In the code and the database an entry is a `Signup` (table `signup`),
 so it is not mixed up with `Event`.
@@ -175,7 +178,7 @@ source /path/to/root/of/project/reset.sql;
 |-------------------------------|------------------------------|--------------------------------------------------------------------------------------------------|
 | `AuthApiTest`                 | API test (MockMvc)           | A1, A2 and tokens: 201, 409, 400, and 401 for no token, a bad token or HTTP Basic                |
 | `EventApiTest`                | API test (MockMvc)           | P1–P5 and rule D: status code and `ApiError` message for 200, 201, 204, 400, 403, 404, 409       |
-| `SignupApiTest`               | API test (MockMvc)           | C1 with rules A (409) and B (400): status, message, and that a refused sign-up takes no spot     |
+| `SignupApiTest`               | API test (MockMvc)           | C1–C4 with rules A (409), B (400) and C (403): status, message, and that a refused sign-up takes no spot |
 | `ServerHelloApplicationTests` | Native test                  | The application context starts                                                                   |
 
 ### Before running

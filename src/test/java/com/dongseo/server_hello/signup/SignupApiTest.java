@@ -101,4 +101,84 @@ class SignupApiTest extends ApiTestBase {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("login required"));
     }
+
+    // ---------- C2, C3: lists ----------
+
+    @Test
+    void eventEntriesArePublic() throws Exception {             // C2: no token, oldest first, owner and event filled in
+        mvc.perform(get("/api/event/1/entry"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].owner").value("loop"))
+                .andExpect(jsonPath("$[0].association").value("navi"))
+                .andExpect(jsonPath("$[1].owner").value("back"))
+                .andExpect(jsonPath("$[1].eventName").value("Winter Cup"));
+    }
+
+    @Test
+    void entriesOfMissingEventIs404() throws Exception {        // C2: no such event is not the same as no entries
+        mvc.perform(get("/api/event/99/entry"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("event 99 not found"));
+    }
+
+    @Test
+    void mineListsOnlyMyEntries() throws Exception {            // C3: loop owns sign-ups 1-3
+        mvc.perform(get("/api/entry/mine")
+                        .header("Authorization", bearer("loop")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[?(@.owner != 'loop')]").isEmpty());
+    }
+
+    @Test
+    void mineWithNoneIs200AndEmpty() throws Exception {         // C3: 127 owns nothing
+        mvc.perform(get("/api/entry/mine")
+                        .header("Authorization", bearer("127")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    // ---------- C4: one entry (rule C) ----------
+
+    @Test
+    void ownerReadsOwnEntry() throws Exception {                // C4: loop reads sign-up 1
+        mvc.perform(get("/api/entry/1")
+                        .header("Authorization", bearer("loop")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.eventId").value(1))
+                .andExpect(jsonPath("$.owner").value("loop"));
+    }
+
+    @Test
+    void anotherUsersEntryIs403() throws Exception {            // R7 #3: rule C, back reads loop's sign-up
+        mvc.perform(get("/api/entry/1")
+                        .header("Authorization", bearer("back")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("entry 1 belongs to another user"));
+    }
+
+    @Test
+    void adminReadsAnyEntry() throws Exception {                // C4: admin may read every entry
+        mvc.perform(get("/api/entry/1")
+                        .header("Authorization", bearer("admin")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.owner").value("loop"));
+    }
+
+    @Test
+    void missingEntryIs404() throws Exception {                 // C4: 404 comes before rule C
+        mvc.perform(get("/api/entry/99")
+                        .header("Authorization", bearer("back")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("entry 99 not found"));
+    }
+
+    @Test
+    void readingEntryWithoutLoginIs401() throws Exception {     // C4 needs a token
+        mvc.perform(get("/api/entry/1"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("login required"));
+    }
 }
